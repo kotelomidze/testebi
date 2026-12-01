@@ -954,10 +954,17 @@ async function nearPdf(dir, src){
   }
   return null;
 }
+// მასწავლებელმა ამ დავალებაში „აპლიკაციიდან გაკეთება“ მოხსნა? (მთავარი გვერდიდან — თუ ყველა შესაბამის დავალებაში მოხსნილია)
+function noApp(key){
+  const sc = SCOPE_ID && ASSIGNS.find(x => x.id === SCOPE_ID);
+  const list = sc ? [sc] : ASSIGNS.filter(a => inSet("m:" + key, new Set(a.items || [])));
+  return list.length > 0 && list.every(a => (a.items || []).indexOf(NOAPP + key) > -1);
+}
 function openFiles(key, target){   // target: კონკრეტული დავალება („ყველა დავალებიდან“)
   FILES = Object.assign({ key, target }, FILE_SETS[key]);
   $("files-title").textContent = FILES.title;
   $("files-box").classList.add("hidden"); $("files-list").innerHTML = "";
+  $("files-app").classList.toggle("hidden", noApp(key));
   show("s-files");
 }
 $("mode-edit").onclick = () => openFiles("red");
@@ -991,7 +998,7 @@ $("files-dl").onclick = async () => {
     }))).filter(Boolean);
     if(FILES !== F) return;
     box.innerHTML = "";
-    if(!found.length){ box.innerHTML = "<p>ფაილები ჯერ არ არის. გამოიყენე „აპლიკაციიდან გაკეთება“.</p>"; return; }
+    if(!found.length){ box.innerHTML = noApp(F.key) ? "<p>ფაილები ჯერ არ არის.</p>" : "<p>ფაილები ჯერ არ არის. გამოიყენე „აპლიკაციიდან გაკეთება“.</p>"; return; }
     const hasMit = cands.some(c => c.kind === "mit");
     const groups = hasMit ? [["tema", "1. თემა (ტექსტი და დავალებები)"], ["mit", "2. თემის მითითება"]] : [[null, ""]];
     if(hasMit && found.some(f => f.kind === "par")) groups.push(["par", groups.length + 1 + ". ლიტერატურული პარალელები"]);
@@ -1087,13 +1094,16 @@ let STUDENT_BASE = null;   // დავალებების ჩამონ�
 // მოცემული სიმრავლის (ერთი დავალების ან ყველა მიცემულის) შესასრულებელი ერთეულები
 // მასალის ნაწილი ამ დავალებაში („I–V თავი“): ინახება დავალების ერთეულებში სახით „note|mat:<id>|ტექსტი“
 const NOTE = "note|";
+// „აპლიკაციიდან გაკეთების“ დამალვა ამ დავალებაში (მხოლოდ ფაილი): „noapp:red“ / „noapp:tema“ / „noapp:only“
+const NOAPP = "noapp:";
 function splitItems(items){
-  const set = new Set(), notes = {};
-  (items || []).forEach(k => { if(k.indexOf(NOTE) === 0){ const r = k.slice(NOTE.length), i = r.indexOf("|"); if(i > 0) notes[r.slice(0, i)] = r.slice(i + 1); } else set.add(k); });
-  return { set, notes };
+  const set = new Set(), notes = {}, noapp = new Set();
+  (items || []).forEach(k => { if(k.indexOf(NOAPP) === 0) noapp.add(k.slice(NOAPP.length)); else if(k.indexOf(NOTE) === 0){ const r = k.slice(NOTE.length), i = r.indexOf("|"); if(i > 0) notes[r.slice(0, i)] = r.slice(i + 1); } else set.add(k); });
+  return { set, notes, noapp };
 }
-function joinItems(set, notes){
+function joinItems(set, notes, noapp){
   const out = Array.from(set);
+  (noapp || new Set()).forEach(k => { if(inSet("m:" + k, set)) out.push(NOAPP + k); });
   Object.keys(notes || {}).forEach(k => { const v = String(notes[k] || "").replace(/\s+/g, " ").trim().slice(0, 120); if(v && set.has(k)) out.push(NOTE + k + "|" + v); });
   return out;
 }
@@ -1446,7 +1456,7 @@ function renderAssign(){
     const pane = document.createElement("div"); pane.className = "aview hidden";
     vw.onclick = () => { const open = pane.classList.toggle("hidden") === false; vw.textContent = open ? "დამალვა" : "ნახვა"; if(open) renderAssignView(pane, a); };
     const ed = document.createElement("button"); ed.type = "button"; ed.textContent = "შეცვლა";
-    ed.onclick = () => { const sp = splitItems(a.items); EDIT = { aid:a.id, set:sp.set, notes:sp.notes }; openEditor(); };
+    ed.onclick = () => { const sp = splitItems(a.items); EDIT = { aid:a.id, set:sp.set, notes:sp.notes, noapp:sp.noapp }; openEditor(); };
     const del = document.createElement("button"); del.type = "button"; del.className = "danger"; del.textContent = "წაშლა";
     del.onclick = () => openModal("წავშალო ეს დავალება?", fmtDate(a.date) + " — მოსწავლეები მას აღარ დაინახავენ (" + (i === 0 ? "ახალი გახდება წინა დავალება" : "ძველებიდან ამოიშლება") + ").", "გაუქმება", "წაშლა", () => {
       g.assigns = g.assigns.filter(x => x !== a); if(EDIT && EDIT.aid === a.id) EDIT = null; saveAll("დავალება წაიშალა.");
@@ -1461,7 +1471,7 @@ async function renderAssignView(pane, a){
     const acts = await actsFor(new Set(a.items || []), mergedMaterials(CFG.materials), true);
     const KIND = { gaz:"გააზრება", red:"რედაქტირება", gram:"გრამატიკა", tema:"გააზრება და თემა", mit:"თემის მითითება", only:"გააზრება თემის გარეშე" };
     const secs = [["წასაკითხი", []], ["თხრობით სასწავლი", []], ["წერითი დავალებები", []]];
-    const NOTES = splitItems(a.items).notes;
+    const NOTES = splitItems(a.items).notes, NOAPPS = splitItems(a.items).noapp;
     acts.filter(x => x.t === "file").forEach(x => secs[x.m.cat === "mat" ? 1 : 0][1].push([MAT_CAT[x.m.cat], x.m.title + (NOTES[x.key] ? " — 📌 " + NOTES[x.key] : "")]));
     const temaKeys = new Set(acts.filter(x => x.t === "tema").map(x => x.key));
     const G = { tema:[], mit:[], gaz:[], only:[], red:[], vj:[], stl:[], idi:[], aph:[], gram:[] };   // იგივე რიგი, რაც მოსწავლესთან
@@ -1473,7 +1483,7 @@ async function renderAssignView(pane, a){
     const parHas = new Map(await Promise.all(acts.filter(x => x.t === "tema").map(async x => [x.key, [!!(await parUrl(x.text, x.alias)), !!(await parUrl(x.text, x.alias, PAR2)), !!(await parUrl(x.text, x.alias, PAR3))]])));
     ["tema","mit","red","gaz","only","gram"].forEach(t => acts.filter(x => x.t === t).forEach(x => {
       if(t === "mit" && temaKeys.has(x.key.replace(/:mit$/, ""))) return;
-      const rows = [[KIND[t], x.text]];
+      const rows = [[KIND[t] + (NOAPPS.has(t) ? " (მხოლოდ ფაილი)" : ""), x.text]];
       if(t === "tema" && acts.some(z => z.key === x.key + ":mit")) rows.push(["  ↳ თემის მითითება", "იმავე ტექსტზე"]);
       if(t === "tema" && (parHas.get(x.key) || [])[0])
         rows.push(["  ↳ ლიტერატურული პარალელები", "იმავე ტექსტზე"]);
@@ -1505,7 +1515,7 @@ function openEditor(){
   renderAssign(); renderTree();
   $("as-editor").scrollIntoView({ block:"start", behavior:"smooth" });
 }
-$("as-new").onclick = () => { EDIT = { aid:null, set:new Set(), notes:{} }; openEditor(); };
+$("as-new").onclick = () => { EDIT = { aid:null, set:new Set(), notes:{}, noapp:new Set() }; openEditor(); };
 $("as-cancel").onclick = () => { EDIT = null; renderAssign(); };
 $("num-clear").onclick = () => { CFG.order = {}; setOrder({}); markDirty(true); renderTree();
   $("vis-msg").textContent = "ნომრები წაიშალა — ჩანს საპროგრამო რიგი. ბოლოს დააჭირე „ცვლილებების შენახვას“."; $("vis-msg").className = "msg ok"; };
@@ -1518,13 +1528,13 @@ $("as-copy").onclick = () => {
   const [gid, aid] = String($("as-from").value).split("|");
   const src = CFG.groups.find(g => g.id === gid); if(!src || !src.assigns.length) return;
   const sa = src.assigns.find(a => a.id === aid) || src.assigns[src.assigns.length - 1];
-  const sp = splitItems(sa.items); EDIT.set = sp.set; EDIT.notes = sp.notes;
+  const sp = splitItems(sa.items); EDIT.set = sp.set; EDIT.notes = sp.notes; EDIT.noapp = sp.noapp;
   Object.keys(NODES).forEach(k => { if(NODES[k].ni) NODES[k].ni.value = EDIT.notes[k] || ""; }); refreshChecks();
   $("vis-msg").textContent = "გადმოტანილია „" + src.name + "“-ის დავალება (" + fmtDate(sa.date) + "). შეცვალე განსხვავება და დააჭირე „მიცემას“."; $("vis-msg").className = "msg ok";
 };
 $("as-give").onclick = () => {
   const g = curGroup(); if(!g || !EDIT) return;
-  const items = joinItems(EDIT.set, EDIT.notes);
+  const items = joinItems(EDIT.set, EDIT.notes, EDIT.noapp);
   if(!EDIT.set.size){ $("vis-msg").textContent = "არაფერია მონიშნული."; $("vis-msg").className = "msg bad"; return; }
   if(EDIT.aid){ const a = g.assigns.find(x => x.id === EDIT.aid); if(a) a.items = items; }
   else g.assigns.push({ id:"a" + Date.now().toString(36), date:new Date().toISOString(), items });
@@ -1665,6 +1675,16 @@ function hideBox(n){   // განყოფილების სათაუ�
   c.onchange = () => { c.checked ? g.hide.add(n.key) : g.hide.delete(n.key); markDirty(true); renderTree(); };
   l.append(c, document.createTextNode("მიცემულების დამალვა")); return l;
 }
+const APPBOX = {};
+function appBox(n){   // რედაქტირება / თემები: „აპლიკაციიდან გაკეთება“ — ამ დავალებაში (მოხსნისას მოსწავლე მხოლოდ ფაილს ხედავს)
+  const k = { "m:red":"red", "m:tema":"tema", "m:only":"only" }[n.key]; if(!k || !EDIT) return null;
+  const l = document.createElement("label"); l.className = "hidegv"; l.title = "მოხსნისას ამ დავალებაში მოსწავლეს მხოლოდ „ფაილის გადმოწერა“ გამოუჩნდება";
+  const c = document.createElement("input"); c.type = "checkbox"; EDIT.noapp = EDIT.noapp || new Set(); c.checked = !EDIT.noapp.has(k);
+  APPBOX[k] = c;
+  l.onclick = e => e.stopPropagation();
+  c.onchange = () => { c.checked ? EDIT.noapp.delete(k) : EDIT.noapp.add(k); };
+  l.append(c, document.createTextNode("აპლიკაციიდან გაკეთება")); return l;
+}
 // თემასთან: ატვირთულია თუ არა თემის მითითება და პარალელები (ერთხელ მოწმდება, მერე ახსოვს)
 const FILE_HAS = {};
 function fileBadges(n, sp){
@@ -1719,7 +1739,7 @@ function visNode(n, depth, given, hide){
   const arr = document.createElement("span"); arr.className = "arr"; arr.textContent = "▸";
   lab.addEventListener("click", e => e.stopPropagation());   // მონიშვნა სიას არ ჩამოშლის
   sm.append(arr, lab); const oi2 = ordInput(n); if(oi2) sm.appendChild(oi2); if(ob) sm.appendChild(ob);
-  if(depth === 0){ const hb = hideBox(n); if(hb) sm.appendChild(hb); }
+  if(depth === 0){ const hb = hideBox(n); if(hb) sm.appendChild(hb); const ab = appBox(n); if(ab) sm.appendChild(ab); }
   if(off) d.classList.add("dis"); d.appendChild(sm);
   const kids = document.createElement("div"); kids.className = "kids";
   // შიგთავსი იქმნება მხოლოდ ჩამოშლისას — Ctrl+F დახურულ განყოფილებებში არ ეძებს და თავისით არ ხსნის
@@ -1741,6 +1761,7 @@ function refreshChecks(){
     N.cb.checked = on; N.cb.indeterminate = some; N.sp.classList.toggle("off", !on && !some);
     if(N.ni) N.ni.classList.toggle("hidden", !on);
   });
+  Object.keys(APPBOX).forEach(k => { APPBOX[k].checked = !(EDIT && EDIT.noapp && EDIT.noapp.has(k)); });
   $("vis-count").textContent = "მონიშნულია: " + Array.from(set).filter(k => k.indexOf(NOTE) !== 0).length;
   renderVj(); renderStl(); renderIdi();
 }
