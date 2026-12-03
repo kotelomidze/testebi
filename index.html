@@ -694,7 +694,18 @@ async function loadAutoFiles(){
 }
 // ხელით დამატებული/გადარქმეული + საქაღალდეებში ნაპოვნი ფაილები (სათაური = ფაილის სახელი გაფართოების გარეშე)
 function mergedMaterials(reg){
-  const out = (reg || []).slice(), has = new Set(out.map(m => m.cat + "/" + m.file));
+  let out = (reg || []).slice();
+  // ხელით დარეგისტრირებული ფაილი, რომელიც საქაღალდეში აღარ არის: თუ ნომრით გადაერქვა („1. …“) – ახალ ფაილს მიება, თუ წაიშალა – აღარ ჩანს
+  if(AUTO_FILES) out = out.map(m => {
+    if(m.url || !m.file || !MAT_DIR[m.cat]) return m;
+    const list = AUTO_FILES[MAT_DIR[m.cat]] || [];
+    if(list.indexOf(m.file) >= 0) return m;
+    const nf = list.find(f => f.replace(/^\d+\.\s*/, "") === m.file);
+    if(!nf) return null;
+    const old = m.file.replace(/\.[^.]+$/, "");
+    return Object.assign({}, m, { file: nf, title: (!m.title || m.title === old) ? nf.replace(/\.[^.]+$/, "") : m.title });
+  }).filter(Boolean);
+  const has = new Set(out.map(m => m.cat + "/" + m.file));
   if(AUTO_FILES) Object.keys(DIR_CAT).forEach(d => (AUTO_FILES[d] || []).forEach(f => {
     const cat = DIR_CAT[d]; if(has.has(cat + "/" + f)) return;
     out.push({ id:"f-" + cat + "-" + f, cat, title: f.replace(/\.[^.]+$/, ""), file: f, auto:true });
