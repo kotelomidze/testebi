@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>იგავ-არაკები — კოტეს დავალება</title>
+<link rel="icon" type="image/png" href="../icons/favicon-48.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600&family=Noto+Serif+Georgian:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EDF0F3; --paper:#FFFFFF; --ink:#1B2433; --muted:#5D6878;
+    --lapis:#2B4C7E; --lapis-soft:#E3EAF4; --ochre:#B07D22; --ochre-soft:#FBF1DE; --line:#CBD3DD;
+    --red:#B3261E; --red-soft:#FCE8E6; --green:#1E7B34; --green-soft:#E6F4EA;
+    --serif:"Noto Serif Georgian", "Sylfaen", Georgia, serif;
+    --sans:"Noto Sans Georgian", "Sylfaen", system-ui, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.6;min-height:100vh}
+  button, select{font:inherit;cursor:pointer;touch-action:manipulation}
+  .wrap{max-width:760px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(40px + env(safe-area-inset-bottom,0px))}
+  header.top{border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:22px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+  header.top h1{font-family:var(--serif);font-weight:700;font-size:1.45rem;margin:0;line-height:1.2}
+  header.top .who{color:var(--muted);font-size:.95rem}
+  h2{font-family:var(--serif);font-weight:700;font-size:1.5rem;line-height:1.25;margin:0 0 8px}
+  p.lead{color:var(--muted);margin:0 0 20px}
+  .btn{background:var(--lapis);color:#fff;border:0;border-radius:6px;padding:11px 22px;font-weight:600;min-height:46px;-webkit-appearance:none;appearance:none}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.ghost{background:transparent;color:var(--lapis);border:1.5px solid var(--lapis)}
+  .btn.green{background:var(--green)}
+  .btn.small{padding:6px 12px;min-height:36px;font-size:.9rem}
+  .back{display:inline-block;margin:0 0 14px;padding:7px 14px;border:1.5px solid var(--line);border-radius:10px;color:var(--lapis);font-weight:600;font-size:.95rem;text-decoration:none;background:var(--paper)}
+  .card{background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:20px 18px;margin-bottom:16px}
+  .tag{display:inline-block;background:var(--lapis-soft);color:var(--lapis);border-radius:6px;padding:3px 10px;font-size:.88rem;font-weight:600;margin-bottom:10px}
+  .msg{padding:10px 14px;border-radius:8px;margin:12px 0;font-weight:600}
+  .msg.bad{background:var(--red-soft);color:var(--red)}
+  .msg.warn{background:var(--ochre-soft);color:#7a5410}
+  /* სია */
+  .list a{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px;color:var(--ink);text-decoration:none}
+  .list a:hover{border-color:var(--lapis)}
+  .list a b{color:var(--lapis);font-size:.9rem;white-space:nowrap}
+  .list a.done{border-color:#9fd3ad;background:var(--green-soft)}
+  .list .two{display:flex;gap:8px;flex-wrap:wrap}
+  .list .two a{flex:1 1 200px;margin:0}
+  .list .row{margin-bottom:10px}
+  .list .row > span{display:block;font-weight:600;margin-bottom:5px}
+  /* ტექსტი */
+  .text{font-family:var(--serif);font-size:1.08rem;line-height:1.85}
+  .text p{margin:0 0 12px}
+  .text .g{border-bottom:1.5px dotted var(--ochre);cursor:pointer}
+  .text .g:hover, .text .g:focus{background:var(--ochre-soft);outline:none}
+  .gl{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(92vw,560px);background:var(--ink);color:#fff;border-radius:10px;padding:12px 40px 12px 16px;font-size:.98rem;line-height:1.5;z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+  .gl b{color:#F6D58E}
+  .gl button{position:absolute;right:8px;top:6px;background:none;border:0;color:#fff;font-size:1.3rem}
+  details.txt > summary{cursor:pointer;font-weight:600;color:var(--lapis);margin-bottom:6px}
+  /* კითხვები */
+  .q{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .q h4{margin:0 0 10px;font-size:1rem;display:flex;gap:8px;align-items:flex-start;line-height:1.45}
+  .q h4 .n{flex:0 0 26px;height:26px;border-radius:50%;background:var(--lapis);color:#fff;display:grid;place-items:center;font-size:.85rem}
+  .opts{display:flex;flex-direction:column;gap:9px}
+  .opt{display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border:1.5px solid var(--line);border-radius:8px;cursor:pointer;background:var(--paper);position:relative}
+  .opt:hover{border-color:var(--lapis)}
+  .opt input{position:absolute;opacity:0;pointer-events:none}
+  .opt .letter{flex:0 0 28px;height:28px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-weight:600;color:var(--muted);font-size:.9rem}
+  .opt.sel{border-color:var(--lapis);background:var(--lapis-soft)}
+  .opt.sel .letter{background:var(--lapis);border-color:var(--lapis);color:#fff}
+  .opt span:last-child{min-width:0;overflow-wrap:anywhere}
+  .ord{display:flex;flex-direction:column;gap:8px}
+  .ord div{display:flex;gap:8px;align-items:center;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--paper)}
+  .ord div > span{flex:1;min-width:0;overflow-wrap:anywhere}
+  .ord div > b{flex:0 0 24px;color:var(--lapis)}
+  .ord button{flex:0 0 38px;height:38px;border:1.5px solid var(--line);border-radius:8px;background:#F7F8FA;color:var(--lapis);font-weight:700;padding:0}
+  .ord button:disabled{opacity:.35;cursor:default}
+  .mt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px 12px;align-items:center}
+  @media (max-width:520px){ .mt{grid-template-columns:1fr} .mt > span{margin-top:6px} }
+  .mt > span{font-weight:600}
+  select.s{width:100%;font-size:16px;padding:9px 10px;border:1.5px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink)}
+  select.s.on{border-color:var(--lapis);background:var(--lapis-soft)}
+  .drop{line-height:2.4}
+  .drop select.s{width:auto;max-width:100%;display:inline-block;padding:4px 8px;margin:0 3px}
+  .nav{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>„სიბრძნე სიცრუისა“ — იგავ-არაკები</h1>
+    <div class="who" id="who"></div>
+  </header>
+  <div id="app"><p class="lead">იტვირთება…</p></div>
+</div>
+<script src="../config.js"></script>
+<script src="data.js"></script>
+<script>
+"use strict";
+const DEFAULT_URL = "https://script.google.com/macros/s/AKfycbycuDAMQrAPEoa3rjtgf69Z-1rqwVIbyNB6fGyWSfpj6JDtny4HGZAMS6dMd93Lt8FU2w/exec";
+const SEND_URL = ((typeof SCRIPT_URL !== "undefined" && /\/exec$/.test(String(SCRIPT_URL).trim())) ? String(SCRIPT_URL) : DEFAULT_URL).trim();
+const $ = id => document.getElementById(id);
+const APP = $("app");
+const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
+const LET = ["ა","ბ","გ","დ","ე","ვ"];
+const VER = { o:"ორიგინალი", a:"ახალი ქართული" };
+const lsGet = (k, d) => { try{ const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; }catch(e){ return d; } };
+const lsSet = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+const lsDel = k => { try{ localStorage.removeItem(k); }catch(e){} };
+async function api(body){
+  const res = await fetch(SEND_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+  const text = await res.text();
+  try{ return JSON.parse(text); }
+  catch(e){ throw new Error("სკრიპტმა მოულოდნელი პასუხი დააბრუნა. შეამოწმე, რომ Apps Script-ში ახალი Code.gs ჩასმული და გამოქვეყნებულია."); }
+}
+const netErr = e => (e && e.message && e.message !== "Failed to fetch" && e.message !== "Load failed") ? e.message : "სკრიპტთან დაკავშირება ვერ მოხერხდა. შეამოწმე ინტერნეტი.";
+const oldScript = r => r && r.ok === false && /უცნობი/.test(r.error || "");
+
+let NAME = "";
+try{ NAME = sessionStorage.getItem("lit-session-name") || localStorage.getItem("lit-user") || ""; }catch(e){}
+let ALLOWED = [];
+try{ ALLOWED = JSON.parse(sessionStorage.getItem("lit-allowed") || "[]"); }catch(e){}
+// დავალებაში: „igv:3:o“ — მე-3 იგავი, ორიგინალი; „igv:3:a“ — ახალი ქართული
+const MINE = ALLOWED.map(k => /^igv:(\d+):([oa])$/.exec(k)).filter(Boolean).map(m => ({ n:+m[1], v:m[2], key:m[0] }))
+  .sort((p, q) => p.n - q.n || (p.v === "o" ? -1 : 1));
+const doneSet = () => new Set(lsGet("lit-done:" + NAME, []));
+
+function backLink(toList){
+  const b = el("a", "back", toList ? "← იგავების სია" : "← დავალებაზე დაბრუნება");
+  if(toList){ b.href = "#"; b.onclick = e => { e.preventDefault(); location.hash = ""; }; }
+  else { b.href = "../"; b.onclick = () => { try{ sessionStorage.setItem("lit-return", "assign"); }catch(e){} }; }
+  return b;
+}
+
+function route(){
+  closeGloss();
+  APP.innerHTML = ""; scrollTo(0, 0);
+  $("who").textContent = NAME || "";
+  const m = /^#(\d+):([oa])$/.exec(location.hash);
+  const preview = !NAME;   // სახელის გარეშე — მხოლოდ გადასახედად (მასწავლებლისთვის), გაგზავნის გარეშე
+  if(m){
+    const f = IGV.find(x => x.n === +m[1]);
+    if(f && (preview || MINE.some(x => x.n === f.n && x.v === m[2]))) return showFable(f, m[2], preview);
+  }
+  if(preview) return showAll();
+  APP.appendChild(backLink(false));
+  if(!MINE.length){ APP.appendChild(el("p", "lead", "ამ დავალებაში იგავ-არაკები არ არის.")); return; }
+  if(MINE.length === 1 && !m){ location.replace("#" + MINE[0].n + ":" + MINE[0].v); return; }
+  APP.appendChild(el("p", "lead", "აირჩიე იგავი: ჯერ წაიკითხე, მერე უპასუხე კითხვებს."));
+  const box = el("div", "list"), done = doneSet();
+  MINE.forEach(x => {
+    const f = IGV.find(z => z.n === x.n); if(!f) return;
+    const a = el("a", done.has(x.key) ? "done" : ""); a.href = "#" + x.n + ":" + x.v;
+    a.append(el("span", "", x.n + ". „" + f.title + "“ (" + VER[x.v] + ")"), el("b", "", done.has(x.key) ? "გაგზავნილია ✓" : "გახსნა →"));
+    box.appendChild(a);
+  });
+  APP.appendChild(box);
+}
+
+function showAll(){
+  APP.appendChild(el("p", "lead", "გადასახედი ვერსია: მოსწავლე აქ მხოლოდ მიცემულ იგავებს ხედავს და პასუხებს გაგზავნის."));
+  const box = el("div", "list");
+  IGV.forEach(f => {
+    const r = el("div", "row"); r.appendChild(el("span", "", f.n + ". „" + f.title + "“"));
+    const two = el("div", "two");
+    ["o", "a"].forEach(v => { const a = el("a"); a.href = "#" + f.n + ":" + v; a.append(el("span", "", VER[v]), el("b", "", "→")); two.appendChild(a); });
+    r.appendChild(two); box.appendChild(r);
+  });
+  APP.appendChild(box);
+}
+
+function textNode(f, v){
+  const d = el("div", "text");
+  if(v === "o") d.innerHTML = f.orig;
+  else f.mod.forEach(p => d.appendChild(el("p", "", p)));
+  d.querySelectorAll(".g").forEach(s => { s.tabIndex = 0; s.setAttribute("role", "button"); });
+  d.addEventListener("click", e => { const s = e.target.closest(".g"); if(s) openGloss(s.dataset.g); });
+  d.addEventListener("keydown", e => { const s = e.target.closest(".g"); if(s && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); openGloss(s.dataset.g); } });
+  return d;
+}
+function openGloss(i){
+  const g = IGV_GL[i]; if(!g) return; closeGloss();
+  const b = el("div", "gl"); b.id = "gl"; b.append(el("b", "", g[0]), document.createTextNode(" — " + g[1]));
+  const x = el("button", "", "×"); x.type = "button"; x.setAttribute("aria-label", "დახურვა"); x.onclick = closeGloss; b.appendChild(x);
+  document.body.appendChild(b);
+}
+function closeGloss(){ const b = $("gl"); if(b) b.remove(); }
+document.addEventListener("click", e => { if(!e.target.closest(".g, .gl")) closeGloss(); });
+
+async function showFable(f, v, preview){
+  const key = "igv:" + f.n + ":" + v;
+  APP.appendChild(preview || MINE.length > 1 ? backLink(true) : backLink(false));
+  const head = el("div", "card");
+  head.append(el("span", "tag", VER[v] + (v === "o" ? " · მონიშნულ სიტყვაზე დააჭირე და განმარტებას ნახავ" : "")), el("h2", "", "„" + f.title + "“"));
+  const RUN_KEY = "igv-run:" + (NAME || "-") + ":" + key;
+  let run = lsGet(RUN_KEY, null);
+  if(run && run.items){   // ტესტი უკვე დაწყებულია — ტექსტი ჩაკეცილია
+    const dt = el("details", "txt"); dt.appendChild(el("summary", "", "ტექსტის ნახვა")); dt.appendChild(textNode(f, v)); head.appendChild(dt);
+    APP.appendChild(head); return quiz(f, v, key, RUN_KEY, run, preview);
+  }
+  head.appendChild(textNode(f, v)); APP.appendChild(head);
+  const nav = el("div", "nav"), go = el("button", "btn", "წავიკითხე — კითხვებზე გადასვლა"); go.type = "button";
+  nav.appendChild(go); APP.appendChild(nav);
+  const msg = el("div"); APP.appendChild(msg);
+  go.onclick = async () => {
+    go.disabled = true; msg.innerHTML = ""; msg.appendChild(el("p", "lead", "კითხვები იტვირთება…"));
+    try{
+      const r = await api({ action:"igvGet", n: f.n, name: NAME });
+      if(!r || !r.ok) throw new Error(oldScript(r) || !r ? "Apps Script ჯერ ძველი ვერსიაა — მასწავლებელმა ახალი Code.gs უნდა გამოაქვეყნოს." : r.error);
+      run = { items: r.items, ans: {} };
+      r.items.forEach(q => { if(q.t === "order") run.ans[q.id] = q.o.slice(); });
+      if(!preview) lsSet(RUN_KEY, run);
+      route2(f, v, key, RUN_KEY, run, preview);
+    }catch(e){ go.disabled = false; msg.innerHTML = ""; msg.appendChild(el("div", "msg bad", netErr(e))); }
+  };
+}
+function route2(f, v, key, RUN_KEY, run, preview){
+  APP.innerHTML = ""; scrollTo(0, 0);
+  APP.appendChild(preview || MINE.length > 1 ? backLink(true) : backLink(false));
+  const head = el("div", "card");
+  head.append(el("span", "tag", VER[v]), el("h2", "", "„" + f.title + "“"));
+  const dt = el("details", "txt"); dt.appendChild(el("summary", "", "ტექსტის ნახვა")); dt.appendChild(textNode(f, v)); head.appendChild(dt);
+  APP.appendChild(head);
+  quiz(f, v, key, RUN_KEY, run, preview);
+}
+
+function quiz(f, v, key, RUN_KEY, run, preview){
+  const save = () => { if(!preview) lsSet(RUN_KEY, run); };
+  const card = el("div", "card"); APP.appendChild(card);
+  const blankCount = q => q.segs.filter(s => typeof s !== "string").length;
+  const answered = q => { const a = run.ans[q.id];
+    if(q.t === "mc" || q.t === "tf") return !!a;
+    if(q.t === "order") return true;
+    if(q.t === "match" || q.t === "group") return Array.isArray(a) && q.l.every((_, i) => a[i]);
+    if(q.t === "drop") return Array.isArray(a) && a.filter(Boolean).length === blankCount(q);
+    return false; };
+  const HINT = { mc:"აირჩიე სწორი პასუხი", tf:"ჭეშმარიტია თუ მცდარი?", order:"ისრებით დაალაგე სწორი თანმიმდევრობით", match:"თითოეულს შეუსაბამე სწორი პასუხი", group:"თითოეულს მიუსადაგე სწორი ჯგუფი", drop:"გამოტოვებულ ადგილებში აირჩიე სწორი სიტყვა" };
+  run.items.forEach((q, k) => {
+    const box = el("div", "q");
+    const h = el("h4"); h.append(el("span", "n", String(k + 1)), el("span", "", q.p)); box.appendChild(h);
+    if(q.t === "mc" || q.t === "tf"){
+      const o = el("div", "opts");
+      q.o.forEach((txt, j) => {
+        const lab = el("label", "opt" + (run.ans[q.id] === txt ? " sel" : ""));
+        const inp = el("input"); inp.type = "radio"; inp.name = "q-" + q.id; inp.checked = run.ans[q.id] === txt;
+        inp.onchange = () => { run.ans[q.id] = txt; save(); o.querySelectorAll(".opt").forEach((x, z) => x.classList.toggle("sel", z === j)); };
+        lab.append(inp, el("span", "letter", LET[j] || String(j + 1)), el("span", "", txt)); o.appendChild(lab);
+      });
+      box.appendChild(o);
+    } else if(q.t === "order"){
+      const o = el("div", "ord"); box.appendChild(el("p", "lead", HINT.order)); box.lastChild.style.margin = "0 0 8px";
+      const draw = () => {
+        o.innerHTML = ""; const a = run.ans[q.id];
+        a.forEach((txt, i) => {
+          const r = el("div"); r.appendChild(el("b", "", (i + 1) + "."));
+          r.appendChild(el("span", "", txt));
+          const up = el("button", "", "↑"), dn = el("button", "", "↓"); up.type = dn.type = "button";
+          up.setAttribute("aria-label", "ზემოთ"); dn.setAttribute("aria-label", "ქვემოთ");
+          up.disabled = i === 0; dn.disabled = i === a.length - 1;
+          up.onclick = () => { [a[i - 1], a[i]] = [a[i], a[i - 1]]; save(); draw(); };
+          dn.onclick = () => { [a[i + 1], a[i]] = [a[i], a[i + 1]]; save(); draw(); };
+          r.append(up, dn); o.appendChild(r);
+        });
+      };
+      if(!Array.isArray(run.ans[q.id])) run.ans[q.id] = q.o.slice();
+      draw(); box.appendChild(o);
+    } else if(q.t === "match" || q.t === "group"){
+      const g = el("div", "mt"); const a = Array.isArray(run.ans[q.id]) ? run.ans[q.id] : (run.ans[q.id] = []);
+      q.l.forEach((txt, i) => {
+        const s = el("select", "s" + (a[i] ? " on" : "")); s.setAttribute("aria-label", txt);
+        s.appendChild(el("option", "", "— აირჩიე —")); s.firstChild.value = "";
+        q.r.forEach(x => { const op = el("option", "", x); op.value = x; s.appendChild(op); });
+        s.value = a[i] || "";
+        s.onchange = () => { a[i] = s.value; s.classList.toggle("on", !!s.value); save(); };
+        g.append(el("span", "", txt), s);
+      });
+      box.appendChild(g);
+    } else if(q.t === "drop"){
+      const p = el("div", "drop"); const a = Array.isArray(run.ans[q.id]) ? run.ans[q.id] : (run.ans[q.id] = []);
+      let bi = 0;
+      q.segs.forEach(sg => {
+        if(typeof sg === "string"){ p.appendChild(document.createTextNode(" " + sg + " ")); return; }
+        const i = bi++, s = el("select", "s" + (a[i] ? " on" : ""));
+        s.appendChild(el("option", "", "…")); s.firstChild.value = "";
+        sg.b.forEach(x => { const op = el("option", "", x); op.value = x; s.appendChild(op); });
+        s.value = a[i] || "";
+        s.onchange = () => { a[i] = s.value; s.classList.toggle("on", !!s.value); save(); };
+        p.appendChild(s);
+      });
+      box.appendChild(p);
+    }
+    card.appendChild(box);
+  });
+  const nav = el("div", "nav");
+  const sub = el("button", "btn green", preview ? "გადასახედ ვერსიაში არ იგზავნება" : "დასრულება და გაგზავნა"); sub.type = "button"; sub.disabled = preview;
+  nav.appendChild(sub); APP.appendChild(nav);
+  const m = el("div"); APP.appendChild(m);
+  sub.onclick = () => {
+    m.innerHTML = "";
+    const empty = run.items.filter(q => !answered(q)).length;
+    if(!empty) return send();
+    const w = el("div", "msg warn", "უპასუხო კითხვა: " + empty + ". მაინც გავგზავნო? ");
+    const y = el("button", "btn small", "კი, გაგზავნე"); y.type = "button"; y.onclick = send;
+    const n = el("button", "btn small ghost", "არა"); n.type = "button"; n.style.marginLeft = "6px"; n.onclick = () => { m.innerHTML = ""; };
+    w.append(document.createElement("br"), y, n); m.appendChild(w);
+  };
+  async function send(){
+    m.innerHTML = ""; const info = el("div", "msg warn", "იგზავნება…"); m.appendChild(info);
+    APP.querySelectorAll("button, select, input").forEach(b => b.disabled = true);
+    try{
+      const r = await api({ action:"igvSubmit", name: NAME, n: f.n, v, title: f.title, answers: run.ans, time: new Date().toLocaleString("ka-GE") });
+      if(!r || !r.ok) throw new Error(r && r.error);
+      lsDel(RUN_KEY);
+      const d = lsGet("lit-done:" + NAME, []); if(d.indexOf(key) < 0){ d.push(key); lsSet("lit-done:" + NAME, d); }
+      APP.innerHTML = ""; scrollTo(0, 0);
+      const c = el("div", "card"); c.append(el("h2", "", "გაიგზავნა ✔"), el("p", "lead", "პასუხები მასწავლებელს გაეგზავნა. შედეგს ის ნახავს."));
+      c.appendChild(MINE.length > 1 ? backLink(true) : backLink(false));
+      c.lastChild.style.margin = "0";
+      APP.appendChild(c);
+    }catch(e){
+      info.className = "msg bad"; info.textContent = "ვერ გაიგზავნა: " + netErr(e) + " პასუხები შენახულია — სცადე ხელახლა.";
+      APP.querySelectorAll("button, select, input").forEach(b => b.disabled = false);
+    }
+  }
+}
+
+addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>

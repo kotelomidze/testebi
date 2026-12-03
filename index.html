@@ -707,7 +707,7 @@ function inSet(k, set){
   const any = f => { for(const x of set) if(f(x)) return true; return false; };
   if(k.indexOf("m:") === 0){
     const c = k.slice(2);
-    if(c === "gaz" || c === "red" || c === "gram" || c === "only" || c === "aph" || c === "vj" || c === "stl" || c === "idi") return any(x => x.indexOf(c + ":") === 0);
+    if(c === "gaz" || c === "red" || c === "gram" || c === "only" || c === "aph" || c === "igv" || c === "vj" || c === "stl" || c === "idi") return any(x => x.indexOf(c + ":") === 0);
     if(c === "tema") return any(x => /^tema:[^:]+$/.test(x));
     if(c === "mit") return any(x => /^tema:.+:mit$/.test(x));
     if(MAT_DIR[c]) return MATERIALS.some(m => m.cat === c && set.has("mat:" + m.id));
@@ -1228,13 +1228,14 @@ async function showAssign(a, isOld){
     return { key:x.key, el:d, mit:true }; };
   const temaKeys = new Set(acts.filter(x => x.t === "tema").map(x => x.key));
   // წერითი დავალებები ჯგუფებად: ჯერ გააზრება და თემა (მითითებით, პარალელებით), მერე დანარჩენი
-  const G = { tema:[], gaz:[], only:[], red:[], vj:[], stl:[], idi:[], aph:[], gram:[], mit:[] };
+  const G = { tema:[], gaz:[], only:[], red:[], vj:[], stl:[], idi:[], aph:[], igv:[], gram:[], mit:[] };
   const blk = (g, key, rows) => G[g].push({ key, rows });
   const aphs = acts.filter(x => x.t === "aph");
   if(aphs.length){   // ყველა მონიშნული თავი — ერთი სავარჯიშო
     const ns = aphs.map(x => x.n).sort((p, q) => p - q);
     blk("aph", "aph:" + ns.join(","), [btn("aph:" + ns.join(","), "აფორიზმები", "„ვეფხისტყაოსანი“ — " + (ns.length === 1 ? "თავი " + ns[0] : "თავები: " + ns.join(", ")), () => goSection("aforizmebi/"))]);
   }
+  acts.filter(x => x.t === "igv").forEach(x => blk("igv", x.key, [btn(x.key, "იგავ-არაკი", x.text, () => goSection("igavebi/#" + x.n + ":" + x.v))]));
   acts.filter(x => x.t === "vj").forEach(x => blk("vj", x.key, [btn(x.key, "წინადადებების რედაქტირება", x.text,
     () => goSection("varjishi/#" + encodeURIComponent(x.cfg)))]));
   acts.filter(x => x.t === "stl").forEach(x => blk("stl", x.key, [btn(x.key, "სტილისტიკა", x.text,
@@ -1257,7 +1258,7 @@ async function showAssign(a, isOld){
     else if(t === "only") blk("only", x.key, [btn(x.key, KIND[t], x.text, () => openFiles("only", x.id))]);
     else if(t === "mit") blk("mit", x.key.replace(/:mit$/, ""), [mitRow(x)]);
   }));
-  ["tema","mit","gaz","only","red","vj","stl","idi","aph","gram"].forEach(g => {   // ჯგუფის შიგნით — მასწავლებლის ნომრების მიხედვით
+  ["tema","mit","gaz","only","red","vj","stl","idi","aph","igv","gram"].forEach(g => {   // ჯგუფის შიგნით — მასწავლებლის ნომრების მიხედვით
     sortRows(G[g], b => b.key).forEach(b => sections[2].items.push(...b.rows));
   });
   [0, 1].forEach(i => sortRows(sections[i].items, it => it.key));
@@ -1474,12 +1475,13 @@ async function renderAssignView(pane, a){
     const NOTES = splitItems(a.items).notes, NOAPPS = splitItems(a.items).noapp;
     acts.filter(x => x.t === "file").forEach(x => secs[x.m.cat === "mat" ? 1 : 0][1].push([MAT_CAT[x.m.cat], x.m.title + (NOTES[x.key] ? " — 📌 " + NOTES[x.key] : "")]));
     const temaKeys = new Set(acts.filter(x => x.t === "tema").map(x => x.key));
-    const G = { tema:[], mit:[], gaz:[], only:[], red:[], vj:[], stl:[], idi:[], aph:[], gram:[] };   // იგივე რიგი, რაც მოსწავლესთან
+    const G = { tema:[], mit:[], gaz:[], only:[], red:[], vj:[], stl:[], idi:[], aph:[], igv:[], gram:[] };   // იგივე რიგი, რაც მოსწავლესთან
     const aphN = acts.filter(x => x.t === "aph").map(x => x.n).sort((p, q) => p - q);
     if(aphN.length) G.aph.push({ key:"aph", rows:[["აფორიზმები", "„ვეფხისტყაოსანი“ — " + (aphN.length === 1 ? "თავი " + aphN[0] : "თავები: " + aphN.join(", "))]] });
     acts.filter(x => x.t === "vj").forEach(x => G.vj.push({ key:x.key, rows:[["წინადადებების რედაქტირება", x.text]] }));
     acts.filter(x => x.t === "stl").forEach(x => G.stl.push({ key:x.key, rows:[["სტილისტიკა", x.text]] }));
     acts.filter(x => x.t === "idi").forEach(x => G.idi.push({ key:x.key, rows:[["იდიომები", x.text]] }));
+    acts.filter(x => x.t === "igv").forEach(x => G.igv.push({ key:x.key, rows:[["იგავ-არაკი", x.text]] }));
     const parHas = new Map(await Promise.all(acts.filter(x => x.t === "tema").map(async x => [x.key, [!!(await parUrl(x.text, x.alias)), !!(await parUrl(x.text, x.alias, PAR2)), !!(await parUrl(x.text, x.alias, PAR3))]])));
     ["tema","mit","red","gaz","only","gram"].forEach(t => acts.filter(x => x.t === t).forEach(x => {
       if(t === "mit" && temaKeys.has(x.key.replace(/:mit$/, ""))) return;
@@ -1493,7 +1495,7 @@ async function renderAssignView(pane, a){
         rows.push(["  ↳ მაგალითი თანამედროვეობაზე", "იმავე ტექსტზე"]);
       G[t].push({ key: t === "mit" ? x.key.replace(/:mit$/, "") : x.key, rows });
     }));
-    ["tema","mit","gaz","only","red","vj","stl","idi","aph","gram"].forEach(g => sortRows(G[g], z => z.key).forEach(z => secs[2][1].push(...z.rows)));
+    ["tema","mit","gaz","only","red","vj","stl","idi","aph","igv","gram"].forEach(g => sortRows(G[g], z => z.key).forEach(z => secs[2][1].push(...z.rows)));
     pane.innerHTML = "";
     let n = 0, sn = 0;
     secs.filter(z => z[1].length).forEach(([h, items]) => {
@@ -1565,6 +1567,14 @@ async function visCatalog(mats){
       act:{ t:"aph", n: c.n, text: c.n + ". " + c.title } }));
   }catch(e){ aph.err = true; }
   cat.push(aph);
+  // 1გ. იგავ-არაკები („სიბრძნე სიცრუისა“): იგავი → ორიგინალი / ახალი ქართული (რომელსაც მონიშნავ, ის მიეცემა)
+  const igv = { key:"m:igv", label:"იგავ-არაკები („სიბრძნე სიცრუისა“)", kids:[] };
+  try{
+    JSON.parse(await fetchText("igavebi/list.json")).forEach(f => igv.kids.push({ key:"igv:" + f.n, label: f.n + ". " + f.title,
+      kids: [["o", "ორიგინალი"], ["a", "ახალი ქართული"]].map(([v, t]) => ({ key:"igv:" + f.n + ":" + v, label: t,
+        act:{ t:"igv", n: f.n, v, text: "„" + f.title + "“ (" + t + ")" } })) }));
+  }catch(e){ igv.err = true; }
+  cat.push(igv);
   // 2. რედაქტირება: დავალებები
   const red = { key:"m:red", label:"რედაქტირება", kids:[] };
   try{
