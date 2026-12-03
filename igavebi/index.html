@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>იგავ-არაკები — კოტეს დავალება</title>
+<title>იგავ-არაკები – კოტეს დავალება</title>
 <link rel="icon" type="image/png" href="../icons/favicon-48.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -88,7 +88,7 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <h1>„სიბრძნე სიცრუისა“ — იგავ-არაკები</h1>
+    <h1>„სიბრძნე სიცრუისა“ – იგავ-არაკები</h1>
     <div class="who" id="who"></div>
   </header>
   <div id="app"><p class="lead">იტვირთება…</p></div>
@@ -120,7 +120,7 @@ let NAME = "";
 try{ NAME = sessionStorage.getItem("lit-session-name") || localStorage.getItem("lit-user") || ""; }catch(e){}
 let ALLOWED = [];
 try{ ALLOWED = JSON.parse(sessionStorage.getItem("lit-allowed") || "[]"); }catch(e){}
-// დავალებაში: „igv:3:o“ — მე-3 იგავი, ორიგინალი; „igv:3:a“ — ახალი ქართული
+// დავალებაში: „igv:3:o“ – მე-3 იგავი, ორიგინალი; „igv:3:a“ – ახალი ქართული
 const MINE = ALLOWED.map(k => /^igv:(\d+):([oa])$/.exec(k)).filter(Boolean).map(m => ({ n:+m[1], v:m[2], key:m[0] }))
   .sort((p, q) => p.n - q.n || (p.v === "o" ? -1 : 1));
 const doneSet = () => new Set(lsGet("lit-done:" + NAME, []));
@@ -137,7 +137,7 @@ function route(){
   APP.innerHTML = ""; scrollTo(0, 0);
   $("who").textContent = NAME || "";
   const m = /^#(\d+):([oa])$/.exec(location.hash);
-  const preview = !NAME;   // სახელის გარეშე — მხოლოდ გადასახედად (მასწავლებლისთვის), გაგზავნის გარეშე
+  const preview = !NAME;   // სახელის გარეშე – მხოლოდ გადასახედად (მასწავლებლისთვის), გაგზავნის გარეშე
   if(m){
     const f = IGV.find(x => x.n === +m[1]);
     if(f && (preview || MINE.some(x => x.n === f.n && x.v === m[2]))) return showFable(f, m[2], preview);
@@ -180,7 +180,7 @@ function textNode(f, v){
 }
 function openGloss(i){
   const g = IGV_GL[i]; if(!g) return; closeGloss();
-  const b = el("div", "gl"); b.id = "gl"; b.append(el("b", "", g[0]), document.createTextNode(" — " + g[1]));
+  const b = el("div", "gl"); b.id = "gl"; b.append(el("b", "", g[0]), document.createTextNode(" – " + g[1]));
   const x = el("button", "", "×"); x.type = "button"; x.setAttribute("aria-label", "დახურვა"); x.onclick = closeGloss; b.appendChild(x);
   document.body.appendChild(b);
 }
@@ -194,19 +194,19 @@ async function showFable(f, v, preview){
   head.append(el("span", "tag", VER[v] + (v === "o" ? " · მონიშნულ სიტყვაზე დააჭირე და განმარტებას ნახავ" : "")), el("h2", "", "„" + f.title + "“"));
   const RUN_KEY = "igv-run:" + (NAME || "-") + ":" + key;
   let run = lsGet(RUN_KEY, null);
-  if(run && run.items){   // ტესტი უკვე დაწყებულია — ტექსტი ჩაკეცილია
+  if(run && run.items){   // ტესტი უკვე დაწყებულია – ტექსტი ჩაკეცილია
     const dt = el("details", "txt"); dt.appendChild(el("summary", "", "ტექსტის ნახვა")); dt.appendChild(textNode(f, v)); head.appendChild(dt);
     APP.appendChild(head); return quiz(f, v, key, RUN_KEY, run, preview);
   }
   head.appendChild(textNode(f, v)); APP.appendChild(head);
-  const nav = el("div", "nav"), go = el("button", "btn", "წავიკითხე — კითხვებზე გადასვლა"); go.type = "button";
+  const nav = el("div", "nav"), go = el("button", "btn", "წავიკითხე – კითხვებზე გადასვლა"); go.type = "button";
   nav.appendChild(go); APP.appendChild(nav);
   const msg = el("div"); APP.appendChild(msg);
   go.onclick = async () => {
     go.disabled = true; msg.innerHTML = ""; msg.appendChild(el("p", "lead", "კითხვები იტვირთება…"));
     try{
       const r = await api({ action:"igvGet", n: f.n, name: NAME });
-      if(!r || !r.ok) throw new Error(oldScript(r) || !r ? "Apps Script ჯერ ძველი ვერსიაა — მასწავლებელმა ახალი Code.gs უნდა გამოაქვეყნოს." : r.error);
+      if(!r || !r.ok) throw new Error(oldScript(r) || !r ? "Apps Script ჯერ ძველი ვერსიაა – მასწავლებელმა ახალი Code.gs უნდა გამოაქვეყნოს." : r.error);
       run = { items: r.items, ans: {} };
       r.items.forEach(q => { if(q.t === "order") run.ans[q.id] = q.o.slice(); });
       if(!preview) lsSet(RUN_KEY, run);
@@ -268,7 +268,7 @@ function quiz(f, v, key, RUN_KEY, run, preview){
       const g = el("div", "mt"); const a = Array.isArray(run.ans[q.id]) ? run.ans[q.id] : (run.ans[q.id] = []);
       q.l.forEach((txt, i) => {
         const s = el("select", "s" + (a[i] ? " on" : "")); s.setAttribute("aria-label", txt);
-        s.appendChild(el("option", "", "— აირჩიე —")); s.firstChild.value = "";
+        s.appendChild(el("option", "", "– აირჩიე –")); s.firstChild.value = "";
         q.r.forEach(x => { const op = el("option", "", x); op.value = x; s.appendChild(op); });
         s.value = a[i] || "";
         s.onchange = () => { a[i] = s.value; s.classList.toggle("on", !!s.value); save(); };
@@ -318,7 +318,7 @@ function quiz(f, v, key, RUN_KEY, run, preview){
       c.lastChild.style.margin = "0";
       APP.appendChild(c);
     }catch(e){
-      info.className = "msg bad"; info.textContent = "ვერ გაიგზავნა: " + netErr(e) + " პასუხები შენახულია — სცადე ხელახლა.";
+      info.className = "msg bad"; info.textContent = "ვერ გაიგზავნა: " + netErr(e) + " პასუხები შენახულია – სცადე ხელახლა.";
       APP.querySelectorAll("button, select, input").forEach(b => b.disabled = false);
     }
   }
