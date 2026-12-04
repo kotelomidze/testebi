@@ -89,12 +89,12 @@ b,strong{font-weight:700}
 .nav-cur span{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:13px}
 
 /* Special Hub Cards on Home */
-.hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 22px}
-.hub-card{display:flex;align-items:flex-start;gap:14px;padding:16px 18px;border-radius:14px;border:2px solid var(--hc-b);background:var(--hc-bg);color:var(--ink);cursor:pointer;text-align:left;font-family:inherit;transition:transform .15s,box-shadow .15s}
+.hub-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:0 0 16px}
+.hub-card{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--hc-b);background:var(--hc-bg);color:var(--ink);cursor:pointer;text-align:left;font-family:inherit;transition:transform .15s,box-shadow .15s}
 .hub-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-h)}
-.hub-ic{font-size:28px;flex:none;line-height:1.1}
-.hub-body h3{margin:0 0 4px;font-size:16.5px;font-weight:800;color:var(--hc-t)}
-.hub-body p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.45}
+.hub-ic{font-size:19px;flex:none;line-height:1.1}
+.hub-body h3{margin:0 0 2px;font-size:14px;font-weight:800;color:var(--hc-t)}
+.hub-body p{margin:0;font-size:12px;color:var(--muted);line-height:1.35}
 .hub-plot{--hc-bg:var(--teal-50);--hc-b:color-mix(in srgb,var(--teal) 35%,transparent);--hc-t:var(--teal-d)}
 .hub-fables{--hc-bg:var(--blue-50);--hc-b:color-mix(in srgb,var(--blue) 35%,transparent);--hc-t:var(--blue-d)}
 
@@ -445,7 +445,7 @@ body.mode-full #school-home{display:none}
 body.mode-school #home{display:none}
 body.reading #school-home,body.reading #school-plot-sec,body.reading #school-exam-sec{display:none}
 #school-exam-sec{border-top:8px solid var(--red)}
-.hub-exam{grid-column:1 / -1;--hc-bg:var(--red-50);--hc-b:color-mix(in srgb,var(--red) 40%,transparent);--hc-t:var(--red)}
+.hub-exam{--hc-bg:var(--red-50);--hc-b:color-mix(in srgb,var(--red) 40%,transparent);--hc-t:var(--red)}
 .exam-prog-box{padding:12px 16px;border-radius:12px;background:var(--red-50);border-left:5px solid var(--red);font-size:14.5px;line-height:1.6;margin-bottom:18px}
 .exam-sec-h{margin:18px 0 10px;font-size:18px;font-weight:800;color:var(--indigo-d)}
 .exam-ext-badge{font-size:11.5px;font-weight:700;background:var(--red-50);color:var(--red);border:1px solid color-mix(in srgb,var(--red) 40%,transparent);padding:2px 9px;border-radius:999px}
