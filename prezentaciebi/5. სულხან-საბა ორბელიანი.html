@@ -90,11 +90,11 @@ b,strong{font-weight:700}
 
 /* Special Hub Cards on Home */
 .hub-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px;margin:0 0 12px}
-.hub-card{display:flex;align-items:flex-start;gap:7px;padding:5px 9px;border-radius:8px;border:1px solid var(--hc-b);background:var(--hc-bg);color:var(--ink);cursor:pointer;text-align:left;font-family:inherit;transition:transform .15s,box-shadow .15s}
+.hub-card{display:flex;align-items:center;gap:7px;padding:5px 9px;border-radius:8px;border:1px solid var(--hc-b);background:var(--hc-bg);color:var(--ink);cursor:pointer;text-align:left;font-family:inherit;transition:transform .15s,box-shadow .15s}
 .hub-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-h)}
 .hub-ic{font-size:14px;flex:none;line-height:1.1}
-.hub-body h3{margin:0 0 1px;font-size:12.5px;font-weight:800;color:var(--hc-t)}
-.hub-body p{margin:0;font-size:10.5px;color:var(--muted);line-height:1.3}
+.hub-body h3{margin:0;font-size:12.5px;font-weight:800;color:var(--hc-t)}
+.hub-body p{display:none}
 .hub-plot{--hc-bg:var(--teal-50);--hc-b:color-mix(in srgb,var(--teal) 35%,transparent);--hc-t:var(--teal-d)}
 .hub-fables{--hc-bg:var(--blue-50);--hc-b:color-mix(in srgb,var(--blue) 35%,transparent);--hc-t:var(--blue-d)}
 
