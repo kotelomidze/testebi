@@ -1148,9 +1148,12 @@ function vjLabel(cfg, full){   // full = მასწავლებლისთ
   if(p.a === "1") T.forEach(t => sel.add(t.i));
   String(p.t || "").split(".").forEach(x => { if(x !== "") sel.add(+x); });
   let cnt = 0; String(p.q || "").split(".").forEach(x => { const ab = x.split(":"); if(ab[0] !== "" && +ab[1] > 0){ sel.add(+ab[0]); cnt += +ab[1]; } });
-  const names = T.filter(t => sel.has(t.i)).map(t => t.l);
+  const BK = (VJ_META && VJ_META.bk) || {};
+  const names = (p.s === "b" || p.s === "c") && p.g === "c"
+    ? (BK.ch || []).filter(c => sel.has(c.i)).map(c => c.l)
+    : T.filter(t => sel.has(t.i)).map(t => t.l).concat(p.s === "c" && sel.has(99) ? ["მძიმე არ იწერება"] : []);
   const n = p.q ? cnt + " წინადადება" : (+p.n > 0 ? p.n + " წინადადება" : "ყველა წინადადება");
-  const base = n + " · " + (p.s === "m" ? "მოდელირებული" : "გამოცდის ტექსტები");
+  const base = n + " · " + ({ m:"მოდელირებული", b:"წიგნის წინადადებები", c:"მძიმის ვარჯიში" }[p.s] || "გამოცდის ტექსტები");
   const hn = full ? " · " + (p.h === "1" ? "მინიშნება ჩართულია" : "მინიშნების გარეშე") : "";
   if(!full && p.v !== "1") return base;
   return base + " · " + (p.a === "1" ? "ყველა ტიპი" : names.join("; ")) + hn;
