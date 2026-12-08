@@ -212,8 +212,9 @@
   #as-editor .vis-save .vis-count{font-size:.85rem}
   .copyrow{margin:0 0 16px}
   .copyrow label{display:block;font-weight:600;margin-bottom:6px;font-size:.95rem}
-  .copyrow .row{flex-wrap:nowrap}
-  .copyrow .gselect{flex:1 1 auto;min-width:0;width:auto}
+  .copyrow .row{flex-wrap:wrap}
+  .copyrow .gselect{flex:1 1 200px;min-width:0;width:auto}
+  .copyrow #as-from-g{flex:1 1 160px}
   .copyrow .btn{flex:0 0 auto;margin:0}
   .vis-root{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
   .vis-root button{background:var(--paper);border:1.5px solid var(--lapis);border-radius:6px;padding:8px 12px;color:var(--lapis);font-weight:600;min-height:40px}
@@ -381,8 +382,8 @@
           <h3 id="as-ed-h"></h3>
           <p class="lead" style="margin-bottom:10px">მონიშნე, რაც უნდა გააკეთონ. ▸-ით ჩამოშლი. ნარინჯისფერი „უკვე მიეცა“ ნიშნავს, რომ ეს ამ ჯგუფს უკვე მიეცა ადრე – მაინც შეგიძლია ხელახლა მისცე. „გათიშვა“ დავალებას ამ სიიდან დამალავს (მოსწავლეებთან უკვე მიცემული არ იშლება); დასაბრუნებლად ჩართე „გათიშულების ჩვენება“.</p>
           <div class="copyrow">
-            <label for="as-from">მონიშვნის გადმოტანა სხვა დავალებიდან (ნებისმიერი ჯგუფის ახალი ან ძველი)</label>
-            <div class="row"><select id="as-from" class="gselect"></select><button type="button" class="btn ghost" id="as-copy">გადმოტანა</button></div>
+            <label for="as-from-g">მონიშვნის გადმოტანა სხვა დავალებიდან – აირჩიე ჯგუფი და მერე დავალება</label>
+            <div class="row"><select id="as-from-g" class="gselect" aria-label="ჯგუფი"></select><select id="as-from" class="gselect" aria-label="დავალება"></select><button type="button" class="btn ghost" id="as-copy">გადმოტანა</button></div>
           </div>
           <div class="vis-root"><button type="button" id="as-clear">ყველაფრის მოხსნა</button><label class="showoff"><input type="checkbox" id="num-mode"><span>დანომვრა (რიგი)</span></label><button type="button" id="num-clear" class="hidden" title="ყველა ნომრის წაშლა – დარჩება საპროგრამო/თავდაპირველი რიგი">ნომრების წაშლა</button><label class="showoff"><input type="checkbox" id="show-off"><span>გათიშულების ჩვენება (<span id="off-count">0</span>)</span></label></div>
           <div id="vis-tree" class="vis"></div>
@@ -1436,19 +1437,25 @@ function renderAsGroups(){
   const sel = $("as-group"); sel.innerHTML = "";
   CFG.groups.forEach(g => { const o = document.createElement("option"); o.value = g.id; o.textContent = g.name + " (" + g.members.size + " მოსწავლე)"; sel.appendChild(o); });
   if(AS_GROUP) sel.value = AS_GROUP;
-  const from = $("as-from"), prev = from.value; from.innerHTML = "";
-  CFG.groups.filter(g => g.assigns.length).forEach(g => {   // ყველა დავალება: ჯერ სხვა ჯგუფები, ბოლოს ეს ჯგუფი
-    const og = document.createElement("optgroup"); og.label = g.name + (g.id === AS_GROUP ? " (ეს ჯგუფი)" : "");
-    g.assigns.slice().reverse().forEach((a, i) => { const o = document.createElement("option"); o.value = g.id + "|" + a.id;
-      o.textContent = g.name + " – " + (i === 0 ? "ახალი" : "ძველი") + " – " + fmtDate(a.date); og.appendChild(o); });
-    g.id === AS_GROUP ? (from._own = og) : from.appendChild(og); });
-  if(from._own){ from.appendChild(from._own); from._own = null; }
-  if(Array.from(from.options).some(o => o.value === prev)) from.value = prev;
-  $("as-copy").disabled = !from.options.length;
-  document.querySelector("#as-editor .copyrow").classList.toggle("hidden", !from.options.length);
+  // გადმოტანა: ჯერ ჯგუფი (სხვა ჯგუფები, ბოლოს ეს ჯგუფი), მერე ამ ჯგუფის დავალება (ახალი პირველი)
+  const fg = $("as-from-g"), prevG = fg.value; fg.innerHTML = "";
+  const srcs = CFG.groups.filter(g => g.assigns.length && g.id !== AS_GROUP).concat(CFG.groups.filter(g => g.assigns.length && g.id === AS_GROUP));
+  srcs.forEach(g => { const o = document.createElement("option"); o.value = g.id; o.textContent = g.name + (g.id === AS_GROUP ? " (ეს ჯგუფი)" : ""); fg.appendChild(o); });
+  if(srcs.some(g => g.id === prevG)) fg.value = prevG;
+  renderFromAssigns();
+  $("as-copy").disabled = !srcs.length;
+  document.querySelector("#as-editor .copyrow").classList.toggle("hidden", !srcs.length);
   $("as-none").classList.toggle("hidden", CFG.groups.length > 0);
   $("as-body").classList.toggle("hidden", !CFG.groups.length);
 }
+function renderFromAssigns(){
+  const from = $("as-from"), prev = from.value; from.innerHTML = "";
+  const g = CFG.groups.find(x => x.id === $("as-from-g").value); if(!g) return;
+  g.assigns.slice().reverse().forEach((a, i) => { const o = document.createElement("option"); o.value = g.id + "|" + a.id;
+    o.textContent = (i === 0 ? "ახალი" : "ძველი") + " – " + fmtDate(a.date); from.appendChild(o); });
+  if(Array.from(from.options).some(o => o.value === prev)) from.value = prev;
+}
+$("as-from-g").onchange = renderFromAssigns;
 $("as-group").onchange = () => { AS_GROUP = $("as-group").value; EDIT = null; renderAsGroups(); renderAssign(); };
 let OLD_OPEN = false;
 function renderAssign(){
