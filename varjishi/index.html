@@ -312,7 +312,7 @@ const Admin = ({ cfg, onRun, inFrame }) => {
 
   const shownTypes = isBook(src)
     ? (axis === 'c' ? CH.filter(c=>bkCount[c.i]) : (src === 'comma' ? BCT : TYPES).filter(t=>bkCount[t.i]))
-    : (src === 'model' ? TYPES.filter(x=>MTYPES.includes(x.i)) : src === 'old' ? TYPES.filter(t=>counts.smart[t.i]) : src === 'all' ? TYPES.filter(t=>t.i <= 37 || counts.smart[t.i]) : TYPES.filter(t=>t.i <= 37));
+    : (src === 'model' ? TYPES.filter(x=>MTYPES.includes(x.i)) : src === 'old' ? TYPES.filter(t=>counts.smart[t.i]) : TYPES.filter(t=>(t.i <= 37 && t.i !== 6) || counts.smart[t.i]));   // 6 – არამოდელირებულებში დაშლილია 42–46 ქვეტიპებად
   const available = pool(sel, strict, src, axis).length;
   const toggle = i => { setTouched(true); setSel(s=>{ const x=new Set(s); x.has(i)?x.delete(i):x.add(i); return x; }); };
   const setGroup = (list,on) => { setTouched(true); setSel(s=>{ const x=new Set(s); list.forEach(t=> on?x.add(t.i):x.delete(t.i)); return x; }); };
