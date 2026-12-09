@@ -483,6 +483,7 @@
       <button class="work" id="mode-edit"><span class="wt">რედაქტირება</span><span class="wa">ტექსტის ჩასწორება</span></button>
       <button class="work" id="mode-test"><span class="wt">გააზრება</span><span class="wa">ტესტი ნაწარმოებების მიხედვით</span></button>
       <button class="work" id="mode-only"><span class="wt">გააზრება თემის გარეშე</span><span class="wa">მხოლოდ ტექსტის გააზრება</span></button>
+      <button class="work" id="mode-nf"><span class="wt">არამხატვრული ტექსტის გააზრება</span><span class="wa">2007–2008 წლების ტექსტები</span></button>
       <button class="work" id="mode-gram"><span class="wt">გრამატიკა</span><span class="wa">ქართული ენა, მორფოლოგია</span></button>
     </div>
     <p style="margin-top:28px"><button class="btn ghost" id="back-name">სახელის შეცვლა</button></p>
@@ -721,7 +722,7 @@ function inSet(k, set){
   const any = f => { for(const x of set) if(f(x)) return true; return false; };
   if(k.indexOf("m:") === 0){
     const c = k.slice(2);
-    if(c === "gaz" || c === "red" || c === "gram" || c === "only" || c === "aph" || c === "igv" || c === "vj" || c === "stl" || c === "idi") return any(x => x.indexOf(c + ":") === 0);
+    if(c === "gaz" || c === "red" || c === "gram" || c === "only" || c === "nf" || c === "aph" || c === "igv" || c === "vj" || c === "stl" || c === "idi") return any(x => x.indexOf(c + ":") === 0);
     if(c === "tema") return any(x => /^tema:[^:]+$/.test(x));
     if(c === "mit") return any(x => /^tema:.+:mit$/.test(x));
     if(MAT_DIR[c]) return MATERIALS.some(m => m.cat === c && set.has("mat:" + m.id));
@@ -760,7 +761,7 @@ function setAssigns(a, mats){
   STUDENT_BASE_ACTS = null;
   applyHidden();
 }
-const MODE_BTNS = { "mode-test":"m:gaz", "mode-edit":"m:red", "mode-gram":"m:gram", "mode-theme":"m:tema", "mode-only":"m:only",
+const MODE_BTNS = { "mode-test":"m:gaz", "mode-edit":"m:red", "mode-gram":"m:gram", "mode-theme":"m:tema", "mode-only":"m:only", "mode-nf":"m:nf",
   "mode-mit":"m:mit", "mode-books":"m:books", "mode-pres":"m:pres", "mode-mat":"m:mat" };
 const visibleMats = cat => MATERIALS.filter(m => m.cat === cat && ALLOWED.has("mat:" + m.id));
 const KA_MONTHS = ["იანვარი","თებერვალი","მარტი","აპრილი","მაისი","ივნისი","ივლისი","აგვისტო","სექტემბერი","ოქტომბერი","ნოემბერი","დეკემბერი"];
@@ -909,7 +910,8 @@ const FILE_SETS = {
     return out;
   } },
   tema: { title:"გააზრება და თემა", app:"gaazreba-tema/", candidates: () => themeCandidates("gaazreba-tema", "tema") },
-  only: { title:"გააზრება თემის გარეშე", app:"gaazreba/", candidates: () => themeCandidates("gaazreba", "only") }
+  only: { title:"გააზრება თემის გარეშე", app:"gaazreba/", candidates: () => themeCandidates("gaazreba", "only") },
+  nf: { title:"არამხატვრული ტექსტის გააზრება", app:"gaazreba-aramxatvruli/", candidates: () => themeCandidates("gaazreba-aramxatvruli", "nf") }
 };
 async function themeCandidates(dir, pre){
   const T = FILES && FILES.target;   // „ყველა დავალებიდან“: მხოლოდ ეს ტექსტი
@@ -984,6 +986,7 @@ function openFiles(key, target){   // target: კონკრეტული დ
 $("mode-edit").onclick = () => openFiles("red");
 $("mode-theme").onclick = () => openFiles("tema");
 $("mode-only").onclick = () => openFiles("only");
+$("mode-nf").onclick = () => openFiles("nf");
 $("files-back").onclick = backToAssign;
 $("files-app").onclick = () => {
   try{ sessionStorage.setItem(SESSION_KEY, state.name); }catch(e){}
@@ -1184,7 +1187,7 @@ async function actsFor(set, mats, full){
   const out = [];
   (function walk(nodes, block){ nodes.forEach(n => {
     const b = block || n.key;
-    if(!n.act && n.kids && /^(m:(tema|only):|w:)/.test(n.key)){ walk(n.kids, b); return; }   // საპროგრამო/არასაპროგრამო და ნაწარმოების ჯგუფები
+    if(!n.act && n.kids && /^(m:(tema|only|nf):|w:)/.test(n.key)){ walk(n.kids, b); return; }   // საპროგრამო/არასაპროგრამო და ნაწარმოების ჯგუფები
     if(!inSet(n.key, set)) return;
     if(n.act && n.act.t === "gaz" && allBank(CHAPTERS[n.act.idx])) return;
     if(n.act && !(n.act.t === "gram" && !(n.kids || []).some(k => inSet(k.key, set))))
@@ -1225,7 +1228,7 @@ async function showAssign(a, isOld){
   const acts = await actsFor(new Set(a.items || []));
   const mits = await Promise.all(acts.filter(x => x.t === "mit").map(async x => ({ x, u: await mitUrl(x.file, x.text, x.alias) })));
   const pars = await Promise.all(acts.filter(x => x.t === "tema").map(async x => ({ x, u: await parUrl(x.text, x.alias), u2: await parUrl(x.text, x.alias, PAR2), u3: await parUrl(x.text, x.alias, PAR3) })));   // პარალელები: თავისით, თუ ატვირთულია
-  const KIND = { gaz:"გააზრება", red:"რედაქტირება", gram:"გრამატიკა", tema:"გააზრება და თემა", mit:"თემის მითითება", only:"გააზრება თემის გარეშე" };
+  const KIND = { gaz:"გააზრება", red:"რედაქტირება", gram:"გრამატიკა", tema:"გააზრება და თემა", mit:"თემის მითითება", only:"გააზრება თემის გარეშე", nf:"არამხატვრული ტექსტის გააზრება" };
   const sections = [ { h:"1. წასაკითხი", items:[] }, { h:"2. თხრობით სასწავლი", items:[] }, { h:"3. წერითი დავალებები", items:[] } ];
   const label = (el, kind, text) => { const d = el.querySelector("span") || el.appendChild(document.createElement("span"));
     d.textContent = ""; const k = document.createElement("span"); k.className = "kind"; k.textContent = kind; d.append(k, document.createTextNode(text)); };
@@ -1245,7 +1248,7 @@ async function showAssign(a, isOld){
     return { key:x.key, el:d, mit:true }; };
   const temaKeys = new Set(acts.filter(x => x.t === "tema").map(x => x.key));
   // წერითი დავალებები ჯგუფებად: ჯერ გააზრება და თემა (მითითებით, პარალელებით), მერე დანარჩენი
-  const G = { tema:[], gaz:[], only:[], red:[], vj:[], stl:[], idi:[], aph:[], igv:[], gram:[], mit:[] };
+  const G = { tema:[], gaz:[], only:[], nf:[], red:[], vj:[], stl:[], idi:[], aph:[], igv:[], gram:[], mit:[] };
   const blk = (g, key, rows) => G[g].push({ key, rows });
   const aphs = acts.filter(x => x.t === "aph");
   if(aphs.length){   // ყველა მონიშნული თავი – ერთი სავარჯიშო
@@ -1259,7 +1262,7 @@ async function showAssign(a, isOld){
     () => goSection("stilistika/#" + encodeURIComponent(x.cfg)))]));
   acts.filter(x => x.t === "idi").forEach(x => blk("idi", x.key, [btn(x.key, "იდიომები", x.text,
     () => goSection("idiomebi/#" + encodeURIComponent(x.cfg)))]));
-  ["tema","mit","red","gaz","only","gram"].forEach(t => acts.filter(x => x.t === t).forEach(x => {
+  ["tema","mit","red","gaz","only","nf","gram"].forEach(t => acts.filter(x => x.t === t).forEach(x => {
     if(t === "mit" && temaKeys.has(x.key.replace(/:mit$/, ""))) return;   // უკვე თავის თემასთანაა
     if(t === "gaz") blk("gaz", x.key, [btn(x.key, KIND[t], x.text, () => { state.work = CHAPTERS[x.idx].work; setWorkTitle(); renderChapters(); startTest(x.idx); })]);
     else if(t === "red") blk("red", x.key, [btn(x.key, KIND[t], x.text, () => openFiles("red", x.n))]);
@@ -1272,10 +1275,10 @@ async function showAssign(a, isOld){
       if(px && px.u3){ const r = link(x.key + ":par3", "მაგალითი თანამედროვეობაზე", x.text, px.u3); r.mit = true; rows.push(r); }
       blk("tema", x.key, rows);
     }
-    else if(t === "only") blk("only", x.key, [btn(x.key, KIND[t], x.text, () => openFiles("only", x.id))]);
+    else if(t === "only" || t === "nf") blk(t, x.key, [btn(x.key, KIND[t], x.text, () => openFiles(t, x.id))]);
     else if(t === "mit") blk("mit", x.key.replace(/:mit$/, ""), [mitRow(x)]);
   }));
-  ["tema","mit","gaz","only","red","vj","stl","idi","aph","igv","gram"].forEach(g => {   // ჯგუფის შიგნით – მასწავლებლის ნომრების მიხედვით
+  ["tema","mit","gaz","only","nf","red","vj","stl","idi","aph","igv","gram"].forEach(g => {   // ჯგუფის შიგნით – მასწავლებლის ნომრების მიხედვით
     sortRows(G[g], b => b.key).forEach(b => sections[2].items.push(...b.rows));
   });
   [0, 1].forEach(i => sortRows(sections[i].items, it => it.key));
@@ -1493,12 +1496,12 @@ async function renderAssignView(pane, a){
   pane.innerHTML = "<p class='lead'>იტვირთება…</p>";
   try{
     const acts = await actsFor(new Set(a.items || []), mergedMaterials(CFG.materials), true);
-    const KIND = { gaz:"გააზრება", red:"რედაქტირება", gram:"გრამატიკა", tema:"გააზრება და თემა", mit:"თემის მითითება", only:"გააზრება თემის გარეშე" };
+    const KIND = { gaz:"გააზრება", red:"რედაქტირება", gram:"გრამატიკა", tema:"გააზრება და თემა", mit:"თემის მითითება", only:"გააზრება თემის გარეშე", nf:"არამხატვრული ტექსტის გააზრება" };
     const secs = [["წასაკითხი", []], ["თხრობით სასწავლი", []], ["წერითი დავალებები", []]];
     const NOTES = splitItems(a.items).notes, NOAPPS = splitItems(a.items).noapp;
     acts.filter(x => x.t === "file").forEach(x => secs[x.m.cat === "mat" ? 1 : 0][1].push([MAT_CAT[x.m.cat], x.m.title + (NOTES[x.key] ? " – 📌 " + NOTES[x.key] : "")]));
     const temaKeys = new Set(acts.filter(x => x.t === "tema").map(x => x.key));
-    const G = { tema:[], mit:[], gaz:[], only:[], red:[], vj:[], stl:[], idi:[], aph:[], igv:[], gram:[] };   // იგივე რიგი, რაც მოსწავლესთან
+    const G = { tema:[], mit:[], gaz:[], only:[], nf:[], red:[], vj:[], stl:[], idi:[], aph:[], igv:[], gram:[] };   // იგივე რიგი, რაც მოსწავლესთან
     const aphN = acts.filter(x => x.t === "aph").map(x => x.n).sort((p, q) => p - q);
     if(aphN.length) G.aph.push({ key:"aph", rows:[["აფორიზმები", "„ვეფხისტყაოსანი“ – " + (aphN.length === 1 ? "თავი " + aphN[0] : "თავები: " + aphN.join(", "))]] });
     acts.filter(x => x.t === "vj").forEach(x => G.vj.push({ key:x.key, rows:[["წინადადებების რედაქტირება", x.text]] }));
@@ -1506,7 +1509,7 @@ async function renderAssignView(pane, a){
     acts.filter(x => x.t === "idi").forEach(x => G.idi.push({ key:x.key, rows:[["იდიომები", x.text]] }));
     acts.filter(x => x.t === "igv").forEach(x => G.igv.push({ key:x.key, rows:[["იგავ-არაკი", x.text]] }));
     const parHas = new Map(await Promise.all(acts.filter(x => x.t === "tema").map(async x => [x.key, [!!(await parUrl(x.text, x.alias)), !!(await parUrl(x.text, x.alias, PAR2)), !!(await parUrl(x.text, x.alias, PAR3))]])));
-    ["tema","mit","red","gaz","only","gram"].forEach(t => acts.filter(x => x.t === t).forEach(x => {
+    ["tema","mit","red","gaz","only","nf","gram"].forEach(t => acts.filter(x => x.t === t).forEach(x => {
       if(t === "mit" && temaKeys.has(x.key.replace(/:mit$/, ""))) return;
       const rows = [[KIND[t] + (NOAPPS.has(t) ? " (მხოლოდ ფაილი)" : ""), x.text]];
       if(t === "tema" && acts.some(z => z.key === x.key + ":mit")) rows.push(["  ↳ თემის მითითება", "იმავე ტექსტზე"]);
@@ -1518,7 +1521,7 @@ async function renderAssignView(pane, a){
         rows.push(["  ↳ მაგალითი თანამედროვეობაზე", "იმავე ტექსტზე"]);
       G[t].push({ key: t === "mit" ? x.key.replace(/:mit$/, "") : x.key, rows });
     }));
-    ["tema","mit","gaz","only","red","vj","stl","idi","aph","igv","gram"].forEach(g => sortRows(G[g], z => z.key).forEach(z => secs[2][1].push(...z.rows)));
+    ["tema","mit","gaz","only","nf","red","vj","stl","idi","aph","igv","gram"].forEach(g => sortRows(G[g], z => z.key).forEach(z => secs[2][1].push(...z.rows)));
     pane.innerHTML = "";
     let n = 0, sn = 0;
     secs.filter(z => z[1].length).forEach(([h, items]) => {
@@ -1627,7 +1630,7 @@ async function visCatalog(mats){
   }catch(e){ gram.err = true; }
   cat.push(gram);
   // 4–5. გააზრება და თემა / თემის გარეშე: ტექსტები
-  for(const [dir, pre, label] of [["gaazreba-tema","tema","გააზრება და თემა"],["gaazreba","only","გააზრება თემის გარეშე"]]){
+  for(const [dir, pre, label] of [["gaazreba-tema","tema","გააზრება და თემა"],["gaazreba","only","გააზრება თემის გარეშე"],["gaazreba-aramxatvruli","nf","არამხატვრული ტექსტის გააზრება"]]){
     const node = { key:"m:" + pre, label, kids:[] };
     try{
       const j = JSON.parse(await fetchText(dir + "/tests.json"));
@@ -1710,7 +1713,7 @@ function hideBox(n){   // განყოფილების სათაუ�
 }
 const APPBOX = {};
 function appBox(n){   // რედაქტირება / თემები: „აპლიკაციიდან გაკეთება“ – ამ დავალებაში (მოხსნისას მოსწავლე მხოლოდ ფაილს ხედავს)
-  const k = { "m:red":"red", "m:tema":"tema", "m:only":"only" }[n.key]; if(!k || !EDIT) return null;
+  const k = { "m:red":"red", "m:tema":"tema", "m:only":"only", "m:nf":"nf" }[n.key]; if(!k || !EDIT) return null;
   const l = document.createElement("label"); l.className = "hidegv"; l.title = "მოხსნისას ამ დავალებაში მოსწავლეს მხოლოდ „ფაილის გადმოწერა“ გამოუჩნდება";
   const c = document.createElement("input"); c.type = "checkbox"; EDIT.noapp = EDIT.noapp || new Set(); c.checked = !EDIT.noapp.has(k);
   APPBOX[k] = c;
