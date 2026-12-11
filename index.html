@@ -1537,7 +1537,11 @@ async function renderAssignView(pane, a){
     if(!sn) pane.innerHTML = "<p class='lead'>ამ დავალებაში არაფერია.</p>";
   }catch(e){ pane.innerHTML = "<p class='err'>სია ვერ ჩაიტვირთა.</p>"; }
 }
+// რედაქტირება: „აპლიკაციიდან გაკეთება“ თავიდან გათიშულია – სანამ მასწავლებელი თავად არ ჩართავს
+// (თუ დავალებაში რედაქტირება უკვე არის, მისი შენახული მდგომარეობა რჩება)
+function defaultNoApp(){ EDIT.noapp = EDIT.noapp || new Set(); if(!inSet("m:red", EDIT.set)) EDIT.noapp.add("red"); }
 function openEditor(){
+  defaultNoApp();
   $("as-ed-h").textContent = EDIT.aid ? "დავალების შეცვლა" : "ახალი დავალება – ჯგუფი „" + (curGroup() || {}).name + "“";
   $("as-give").textContent = EDIT.aid ? "ცვლილებების შენახვა" : "მიცემა (ახალ დავალებად)";
   renderAssign(); renderTree();
@@ -1556,7 +1560,7 @@ $("as-copy").onclick = () => {
   const [gid, aid] = String($("as-from").value).split("|");
   const src = CFG.groups.find(g => g.id === gid); if(!src || !src.assigns.length) return;
   const sa = src.assigns.find(a => a.id === aid) || src.assigns[src.assigns.length - 1];
-  const sp = splitItems(sa.items); EDIT.set = sp.set; EDIT.notes = sp.notes; EDIT.noapp = sp.noapp;
+  const sp = splitItems(sa.items); EDIT.set = sp.set; EDIT.notes = sp.notes; EDIT.noapp = sp.noapp; defaultNoApp();
   Object.keys(NODES).forEach(k => { if(NODES[k].ni) NODES[k].ni.value = EDIT.notes[k] || ""; }); refreshChecks();
   $("vis-msg").textContent = "გადმოტანილია „" + src.name + "“-ის დავალება (" + fmtDate(sa.date) + "). შეცვალე განსხვავება და დააჭირე „მიცემას“."; $("vis-msg").className = "msg ok";
 };
