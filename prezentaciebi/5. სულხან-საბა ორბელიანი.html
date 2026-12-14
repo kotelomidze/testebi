@@ -401,6 +401,11 @@ body.reading #general-map-sec,body.reading #general-cmap-sec{display:none!import
 @media (max-width:880px){
   .nav .t{display:none}
 }
+@media (max-width:600px){
+  .nav .wrap{gap:4px;overflow-x:auto;scrollbar-width:none}
+  .nav .wrap::-webkit-scrollbar{display:none}
+  .nav button{min-width:32px;padding:0 6px}
+}
 @media (max-width:720px){
   .home-grid,.hub-grid,.fcat-meta{grid-template-columns:1fr}
   #home,.special-sec{padding:18px 14px}
