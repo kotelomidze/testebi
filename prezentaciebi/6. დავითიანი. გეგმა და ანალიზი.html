@@ -439,6 +439,18 @@ body.reading #general-cmap-sec{display:none!important}
 .gloss-ul { margin: 0; padding-left: 16px; list-style: disc; font-size: 13px; line-height: 1.55; color: #1e293b; }
 .gloss-ul li { margin-bottom: 3px; }
 .gloss-ul li b { color: #0f172a; }
+
+/* ღამის რეჟიმი: პწკარედული შინაარსი და ლექსიკონი */
+:root[data-theme="dark"] .par-lbl{color:#93c5fd}
+:root[data-theme="dark"] .par-gloss{border-top-color:rgba(147,197,253,.25)}
+:root[data-theme="dark"] .par-txt,:root[data-theme="dark"] .gloss-ul{color:#e5e7eb}
+:root[data-theme="dark"] .gloss-ul li b{color:#fff}
+@media (prefers-color-scheme: dark){
+:root:not([data-theme="light"]) .par-lbl{color:#93c5fd}
+:root:not([data-theme="light"]) .par-gloss{border-top-color:rgba(147,197,253,.25)}
+:root:not([data-theme="light"]) .par-txt,:root:not([data-theme="light"]) .gloss-ul{color:#e5e7eb}
+:root:not([data-theme="light"]) .gloss-ul li b{color:#fff}
+}
 </style>
 </head>
 <body>
