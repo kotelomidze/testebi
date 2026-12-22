@@ -975,16 +975,22 @@ async function nearPdf(dir, src){
   return null;
 }
 // მასწავლებელმა ამ დავალებაში „აპლიკაციიდან გაკეთება“ მოხსნა? (მთავარი გვერდიდან – თუ ყველა შესაბამის დავალებაში მოხსნილია)
-function noApp(key){
+function noFlag(pre, key){
   const sc = SCOPE_ID && ASSIGNS.find(x => x.id === SCOPE_ID);
   const list = sc ? [sc] : ASSIGNS.filter(a => inSet("m:" + key, new Set(a.items || [])));
-  return list.length > 0 && list.every(a => (a.items || []).indexOf(NOAPP + key) > -1);
+  return list.length > 0 && list.every(a => (a.items || []).indexOf(pre + key) > -1);
 }
+const noApp = key => noFlag(NOAPP, key);
+// „ფაილის გადმოწერა“ მოხსნილია: ტექსტის PDF არ ჩანს (თემაში მითითება და პარალელები რჩება)
+const noFile = key => !noApp(key) && noFlag(NOFILE, key);
 function openFiles(key, target){   // target: კონკრეტული დავალება („ყველა დავალებიდან“)
   FILES = Object.assign({ key, target }, FILE_SETS[key]);
   $("files-title").textContent = FILES.title;
   $("files-box").classList.add("hidden"); $("files-list").innerHTML = "";
   $("files-app").classList.toggle("hidden", noApp(key));
+  const nf = noFile(key);
+  $("files-dl").classList.toggle("hidden", nf && key !== "tema");
+  $("files-dl").querySelector(".wa").textContent = nf ? "თემის მითითება და პარალელები (PDF)" : "PDF ვერსია";
   show("s-files");
 }
 $("mode-edit").onclick = () => openFiles("red");
@@ -1012,7 +1018,8 @@ $("files-dl").onclick = async () => {
   box.innerHTML = "<p>ფაილები მოწმდება…</p>";
   $("files-box").scrollIntoView({ block:"start", behavior:"smooth" });
   try{
-    const cands = await F.candidates();
+    const nf = noFile(F.key);
+    const cands = (await F.candidates()).filter(c => !nf || (c.kind && c.kind !== "tema"));
     const found = (await Promise.all(cands.map(async c => {
       for(const v of (c.alts || [{ name:c.name, url:c.url }])){      // რამდენიმე შესაძლო სახელი – პირველი ნაპოვნი
         try{
@@ -1027,10 +1034,11 @@ $("files-dl").onclick = async () => {
     box.innerHTML = "";
     if(!found.length){ box.innerHTML = noApp(F.key) ? "<p>ფაილები ჯერ არ არის.</p>" : "<p>ფაილები ჯერ არ არის. გამოიყენე „აპლიკაციიდან გაკეთება“.</p>"; return; }
     const hasMit = cands.some(c => c.kind === "mit");
-    const groups = hasMit ? [["tema", "1. თემა (ტექსტი და დავალებები)"], ["mit", "2. თემის მითითება"]] : [[null, ""]];
-    if(hasMit && found.some(f => f.kind === "par")) groups.push(["par", groups.length + 1 + ". ლიტერატურული პარალელები"]);
-    if(hasMit && found.some(f => f.kind === "par2")) groups.push(["par2", groups.length + 1 + ". ისტორიული პარალელები"]);
-    if(hasMit && found.some(f => f.kind === "par3")) groups.push(["par3", groups.length + 1 + ". მაგალითი თანამედროვეობაზე"]);
+    const G = hasMit ? [["tema", "თემა (ტექსტი და დავალებები)"], ["mit", "თემის მითითება"]].filter(g => !nf || g[0] !== "tema") : [[null, ""]];
+    if(hasMit && found.some(f => f.kind === "par")) G.push(["par", "ლიტერატურული პარალელები"]);
+    if(hasMit && found.some(f => f.kind === "par2")) G.push(["par2", "ისტორიული პარალელები"]);
+    if(hasMit && found.some(f => f.kind === "par3")) G.push(["par3", "მაგალითი თანამედროვეობაზე"]);
+    const groups = G.map(([k, h], i) => [k, h ? (i + 1) + ". " + h : ""]);
     groups.forEach(([k, h]) => {
       const fs = found.filter(f => !k || f.kind === k);
       if(h){ const hh = document.createElement("h4"); hh.textContent = h; box.appendChild(hh); }
@@ -1123,14 +1131,16 @@ let STUDENT_BASE = null;   // დავალებების ჩამონ�
 const NOTE = "note|";
 // „აპლიკაციიდან გაკეთების“ დამალვა ამ დავალებაში (მხოლოდ ფაილი): „noapp:red“ / „noapp:tema“ / „noapp:only“
 const NOAPP = "noapp:";
+// „ფაილის გადმოწერის“ დამალვა (მხოლოდ აპლიკაცია): „nofile:red“ … – მითითებები და პარალელები რჩება. EDIT.noapp-ში ინახება როგორც „f:red“
+const NOFILE = "nofile:";
 function splitItems(items){
   const set = new Set(), notes = {}, noapp = new Set();
-  (items || []).forEach(k => { if(k.indexOf(NOAPP) === 0) noapp.add(k.slice(NOAPP.length)); else if(k.indexOf(NOTE) === 0){ const r = k.slice(NOTE.length), i = r.indexOf("|"); if(i > 0) notes[r.slice(0, i)] = r.slice(i + 1); } else set.add(k); });
+  (items || []).forEach(k => { if(k.indexOf(NOAPP) === 0) noapp.add(k.slice(NOAPP.length)); else if(k.indexOf(NOFILE) === 0) noapp.add("f:" + k.slice(NOFILE.length)); else if(k.indexOf(NOTE) === 0){ const r = k.slice(NOTE.length), i = r.indexOf("|"); if(i > 0) notes[r.slice(0, i)] = r.slice(i + 1); } else set.add(k); });
   return { set, notes, noapp };
 }
 function joinItems(set, notes, noapp){
   const out = Array.from(set);
-  (noapp || new Set()).forEach(k => { if(inSet("m:" + k, set)) out.push(NOAPP + k); });
+  (noapp || new Set()).forEach(k => { const f = k.indexOf("f:") === 0, b = f ? k.slice(2) : k; if(inSet("m:" + b, set)) out.push((f ? NOFILE : NOAPP) + b); });
   Object.keys(notes || {}).forEach(k => { const v = String(notes[k] || "").replace(/\s+/g, " ").trim().slice(0, 120); if(v && set.has(k)) out.push(NOTE + k + "|" + v); });
   return out;
 }
@@ -1521,7 +1531,7 @@ async function renderAssignView(pane, a){
     const parHas = new Map(await Promise.all(acts.filter(x => x.t === "tema").map(async x => [x.key, [!!(await parUrl(x.text, x.alias)), !!(await parUrl(x.text, x.alias, PAR2)), !!(await parUrl(x.text, x.alias, PAR3))]])));
     ["tema","mit","red","gaz","only","nf","gram"].forEach(t => acts.filter(x => x.t === t).forEach(x => {
       if(t === "mit" && temaKeys.has(x.key.replace(/:mit$/, ""))) return;
-      const rows = [[KIND[t] + (NOAPPS.has(t) ? " (მხოლოდ ფაილი)" : ""), x.text]];
+      const rows = [[KIND[t] + (NOAPPS.has(t) ? " (მხოლოდ ფაილი)" : NOAPPS.has("f:" + t) ? " (მხოლოდ აპლიკაცია)" : ""), x.text]];
       if(t === "tema" && acts.some(z => z.key === x.key + ":mit")) rows.push(["  ↳ თემის მითითება", "იმავე ტექსტზე"]);
       if(t === "tema" && (parHas.get(x.key) || [])[0])
         rows.push(["  ↳ ლიტერატურული პარალელები", "იმავე ტექსტზე"]);
@@ -1725,15 +1735,23 @@ function hideBox(n){   // განყოფილების სათაუ�
   c.onchange = () => { c.checked ? g.hide.add(n.key) : g.hide.delete(n.key); markDirty(true); renderTree(); };
   l.append(c, document.createTextNode("მიცემულების დამალვა")); return l;
 }
-const APPBOX = {};
+const APPBOX = {}, FILEBOX = {};
 function appBox(n){   // რედაქტირება / თემები: „აპლიკაციიდან გაკეთება“ – ამ დავალებაში (მოხსნისას მოსწავლე მხოლოდ ფაილს ხედავს)
   const k = { "m:red":"red", "m:tema":"tema", "m:only":"only", "m:nf":"nf" }[n.key]; if(!k || !EDIT) return null;
   const l = document.createElement("label"); l.className = "hidegv"; l.title = "მოხსნისას ამ დავალებაში მოსწავლეს მხოლოდ „ფაილის გადმოწერა“ გამოუჩნდება";
   const c = document.createElement("input"); c.type = "checkbox"; EDIT.noapp = EDIT.noapp || new Set(); c.checked = !EDIT.noapp.has(k);
   APPBOX[k] = c;
   l.onclick = e => e.stopPropagation();
-  c.onchange = () => { c.checked ? EDIT.noapp.delete(k) : EDIT.noapp.add(k); };
-  l.append(c, document.createTextNode("აპლიკაციიდან გაკეთება")); return l;
+  c.onchange = () => { c.checked ? EDIT.noapp.delete(k) : EDIT.noapp.add(k); if(!c.checked){ EDIT.noapp.delete("f:" + k); if(FILEBOX[k]) FILEBOX[k].checked = true; } };
+  l.append(c, document.createTextNode("აპლიკაციიდან გაკეთება"));
+  // „ფაილის გადმოწერა“: მოხსნისას მოსწავლე ამ დავალებაში ტექსტის PDF-ს ვერ ხედავს (თემის მითითება და პარალელები რჩება)
+  const l2 = document.createElement("label"); l2.className = "hidegv"; l2.title = "მოხსნისას მოსწავლე ამ დავალებაში ტექსტის PDF ფაილს ვერ ჩამოწერს – მხოლოდ აპლიკაციიდან გააკეთებს (მითითება და პარალელები რჩება)";
+  const c2 = document.createElement("input"); c2.type = "checkbox"; c2.checked = !EDIT.noapp.has("f:" + k);
+  FILEBOX[k] = c2;
+  l2.onclick = e => e.stopPropagation();
+  c2.onchange = () => { c2.checked ? EDIT.noapp.delete("f:" + k) : EDIT.noapp.add("f:" + k); if(!c2.checked){ EDIT.noapp.delete(k); c.checked = true; } };
+  l2.append(c2, document.createTextNode("ფაილის გადმოწერა"));
+  const w = document.createElement("span"); w.append(l, l2); return w;
 }
 // თემასთან: ატვირთულია თუ არა თემის მითითება და პარალელები (ერთხელ მოწმდება, მერე ახსოვს)
 const FILE_HAS = {};
@@ -1812,6 +1830,7 @@ function refreshChecks(){
     if(N.ni) N.ni.classList.toggle("hidden", !on);
   });
   Object.keys(APPBOX).forEach(k => { APPBOX[k].checked = !(EDIT && EDIT.noapp && EDIT.noapp.has(k)); });
+  Object.keys(FILEBOX).forEach(k => { FILEBOX[k].checked = !(EDIT && EDIT.noapp && EDIT.noapp.has("f:" + k)); });
   $("vis-count").textContent = "მონიშნულია: " + Array.from(set).filter(k => k.indexOf(NOTE) !== 0).length;
   renderVj(); renderStl(); renderIdi();
 }
