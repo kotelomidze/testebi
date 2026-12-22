@@ -632,6 +632,7 @@
 <script src="config.js"></script>
 <script>window.POISK_NOBTN = true; window.POISK_TARGET = function(){ var r = document.getElementById("reader"); return r && !r.classList.contains("hidden") ? document.getElementById("r-body") : null; };</script>
 <script src="poisk.js?v=1"></script>
+<script src="watch.js?v=1"></script>
 <script>
 /* Apps Script-ის ბმული ცალკე ფაილშია: config.js (index.html-ის განახლებისას არ იკარგება) */
 const DEFAULT_URL = "https://script.google.com/macros/s/AKfycbycuDAMQrAPEoa3rjtgf69Z-1rqwVIbyNB6fGyWSfpj6JDtny4HGZAMS6dMd93Lt8FU2w/exec"; // სათადარიგო, თუ config.js არ აიტვირთა
@@ -650,6 +651,9 @@ const WORKS = {
 const LETTERS = ["ა","ბ","გ","დ"];
 const $ = id => document.getElementById(id);
 const state = { name:"", work:null, chap:null, answers:[], i:0, sending:false };
+// ტესტის დაკვირვება (watch.js): დრო, კოპირება, სქრინშოტი, გვერდიდან გასვლა – მხოლოდ გააზრების ტესტის ეკრანზე ან ტექსტის კითხვისას
+const watchKey = c => "gaz:" + state.name + ":" + gazId(c);
+if(window.LIT_WATCH) LIT_WATCH.init(() => state.name && state.chap && !state.done && !$("s-test").classList.contains("hidden") ? watchKey(state.chap) : null);
 
 function show(id){
   ["s-name","s-admin","s-mode","s-files","s-list","s-all","s-old","s-work","s-chap","s-test","s-done"].forEach(s => $(s).classList.toggle("hidden", s!==id));
@@ -2215,6 +2219,7 @@ function leaveChapter(){
 $("change-chap").onclick = leaveChapter;   // პასუხები შენახულია – დაბრუნებისას ისევ დახვდება
 $("clear-chap").onclick = () => openModal("გავასუფთავო?", "ამ თავის ყველა მონიშნული პასუხი წაიშლება.", "დაბრუნება", "გასუფთავება", () => {
   const all = gazSaved(); delete all[gazId(state.chap)]; lsSet(GAZ_KEY(), all);
+  if(window.LIT_WATCH) LIT_WATCH.clear(watchKey(state.chap));
   state.answers = new Array(state.chap.questions.length).fill(null); state.i = 0; render();
 });
 
@@ -2244,12 +2249,14 @@ async function send(){
     answers: c._map ? (() => { const full = new Array(c._base.questions.length).fill(null); c._map.forEach((oi, k) => { full[oi] = state.answers[k]; }); return full; })() : state.answers,
     questions: c._map ? c._base.questions : c.questions,
     skipBank: !!c._map,
-    time: new Date().toLocaleString("ka-GE")
+    time: new Date().toLocaleString("ka-GE"),
+    watch: window.LIT_WATCH ? LIT_WATCH.report(watchKey(c)) : null
   };
   try{
     const out = await api(payload);
     if(!out.ok) throw new Error(out.error || "სკრიპტის შეცდომა");
     state.done = true;
+    if(window.LIT_WATCH) LIT_WATCH.clear(watchKey(c));
     setDone("gaz:" + c.id, true);   // გაგზავნილი თავი მოსწავლესთან მწვანდება
     $("sending").classList.add("hidden"); $("sent").classList.remove("hidden");
     $("sent-text").textContent = `${state.name.split(" ")[0]}, შენი პასუხები (${WORKS[c.work].title}, ${c.title}) მასწავლებელს გაეგზავნა.`;
