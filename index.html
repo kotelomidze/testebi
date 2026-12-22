@@ -1000,6 +1000,12 @@ $("files-app").onclick = () => {
   try{ T ? sessionStorage.setItem("lit-target", T) : sessionStorage.removeItem("lit-target"); }catch(e){}
   location.href = FILES.app;
 };
+// PDF-ის ჩამოწერა (ტექსტი, თემა, რედაქტირება): მასწავლებელს იმეილზე მოდის, ვინ, რა და როდის ჩამოწერა
+$("files-list").addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest("a[href]"); if(!a || !state.name || !FILES) return;
+  let file = a.getAttribute("download") || ""; try{ file = file || decodeURIComponent(a.getAttribute("href").split("/").pop()); }catch(x){}
+  api({ action:"pdfDl", name: state.name, set: FILES.title, label: a.textContent.replace(/⬇ PDF.*$/, "").trim(), file, time: new Date().toLocaleString("ka-GE") }).catch(() => {});
+}, true);
 $("files-dl").onclick = async () => {
   const box = $("files-list"), F = FILES;
   $("files-box").classList.remove("hidden");
