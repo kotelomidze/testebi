@@ -165,7 +165,10 @@
   .vis summary label.it{padding:0;min-height:0;flex:1}
   .vis input[type=checkbox]{width:20px;height:20px;flex:0 0 20px;margin:2px 0 0;accent-color:var(--lapis)}
   .vis .off{color:var(--muted);text-decoration:line-through}
-  .vis .top>summary{font-weight:600}
+  .vis .top>summary{font-weight:600;flex-wrap:wrap;row-gap:6px}
+  .vis .top>summary>label.it{flex:1 1 240px}
+  .vis summary .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-left:auto}
+  .vis summary .ctl .hidegv{margin-left:0}
   .vis .lf{display:flex;align-items:flex-start}
   .vis .lf>label.it{flex:1;min-width:0}
   .vis summary label.it{min-width:0}
@@ -1763,7 +1766,7 @@ function appBox(n){   // რედაქტირება / თემები:
   l2.onclick = e => e.stopPropagation();
   c2.onchange = () => { c2.checked ? EDIT.noapp.delete("f:" + k) : EDIT.noapp.add("f:" + k); if(!c2.checked){ EDIT.noapp.delete(k); c.checked = true; } };
   l2.append(c2, document.createTextNode("ფაილის გადმოწერა"));
-  const w = document.createElement("span"); w.append(l, l2); return w;
+  const w = document.createDocumentFragment(); w.append(l, l2); return w;
 }
 // თემასთან: ატვირთულია თუ არა თემის მითითება და პარალელები (ერთხელ მოწმდება, მერე ახსოვს)
 const FILE_HAS = {};
@@ -1819,7 +1822,11 @@ function visNode(n, depth, given, hide){
   const arr = document.createElement("span"); arr.className = "arr"; arr.textContent = "▸";
   lab.addEventListener("click", e => e.stopPropagation());   // მონიშვნა სიას არ ჩამოშლის
   sm.append(arr, lab); const oi2 = ordInput(n); if(oi2) sm.appendChild(oi2); if(ob) sm.appendChild(ob);
-  if(depth === 0){ const hb = hideBox(n); if(hb) sm.appendChild(hb); const ab = appBox(n); if(ab) sm.appendChild(ab); }
+  if(depth === 0){   // მონიშვნები ერთად: ვიწრო ეკრანზე სათაურის ქვეშ გადადის და სათაურს არ ავიწროებს
+    const ctl = document.createElement("span"); ctl.className = "ctl";
+    const hb = hideBox(n); if(hb) ctl.appendChild(hb); const ab = appBox(n); if(ab) ctl.appendChild(ab);
+    if(ctl.childNodes.length) sm.appendChild(ctl);
+  }
   if(off) d.classList.add("dis"); d.appendChild(sm);
   const kids = document.createElement("div"); kids.className = "kids";
   // შიგთავსი იქმნება მხოლოდ ჩამოშლისას – Ctrl+F დახურულ განყოფილებებში არ ეძებს და თავისით არ ხსნის
