@@ -241,7 +241,7 @@ function doPost(e) {
   <body class="bg-slate-50 text-slate-900 antialiased font-['Noto_Sans_Georgian',sans-serif] selection:bg-indigo-500 selection:text-white">
     <!-- შესვლა მთავარი აპლიკაციიდან: სახელი და გვარი იქიდან მოდის; სიაში არმყოფს აქ არ უშვებს -->
     <script src="../config.js"></script>
-    <script src="../watch.js?v=1"></script>
+    <script src="../watch.js?v=2"></script>
     <script>
       var LIT_FIRST = '', LIT_LAST = '';
       (function () {
@@ -275,13 +275,29 @@ function doPost(e) {
       if (o && o.ms && !localStorage.getItem('lit-watch:' + S)) localStorage.setItem('lit-watch:' + S, JSON.stringify({ ms: o.ms, copies: [], nCopy: 0, shots: 0, ctx: 0, nAway: 0, away: 0 }));
     } catch (e) {}
     window.LIT_ACTIVE = function (C) { return LIT_WATCH.ms(C); };
+    // კოპირება / სქრინშოტი ტესტის დროს: მასწავლებელს მაშინვე მიდის იმეილი (გაგზავნას არ ელოდება)
+    var TITLES = null;
+    function title(id) {
+      TITLES = TITLES || fetch('tests.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+        var o = {}; (j.tests || []).forEach(function (t) { o[t.id] = t.label || ((t.author ? t.author + ' – ' : '') + (t.work || t.title || t.id)); }); return o; }).catch(function () { return {}; });
+      return TITLES.then(function (o) { return o[id] || id || ''; });
+    }
+    LIT_WATCH.onAlert(function (C, r) {
+      if (typeof SCRIPT_URL !== 'string') return;
+      var s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+      var st = s && s.student || {};
+      title(s && s.testId).then(function (t) {
+        fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, keepalive: true,
+          body: JSON.stringify({ action: 'integrity', live: true, name: ((st.lastName || '') + ' ' + (st.firstName || '')).trim(), test: t, kind: 'ტექსტის გააზრება', watch: r }) }).catch(function () {});
+      });
+    });
     // გაგზავნის შემდეგ: თუ კოპირება, სქრინშოტი ან ხშირი გასვლა იყო – ცალკე იმეილი მასწავლებელს (მთავარი სკრიპტით)
     window.LIT_SENT = function (C, et) {
       var r = LIT_WATCH.report(C);
       if (LIT_WATCH.flagged(r) && typeof SCRIPT_URL === 'string') {
         var st = et && et.student || {};
         fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, keepalive: true,
-          body: JSON.stringify({ action: 'integrity', name: ((st.firstName || '') + ' ' + (st.lastName || '')).trim(), test: (et && et.testTitle) || '', kind: 'ტექსტის გააზრება', watch: r }) }).catch(function () {});
+          body: JSON.stringify({ action: 'integrity', name: ((st.lastName || '') + ' ' + (st.firstName || '')).trim(), test: (et && et.testTitle) || '', kind: 'ტექსტის გააზრება', watch: r }) }).catch(function () {});
       }
       LIT_WATCH.clear(C);
       try { localStorage.removeItem('lit-active:' + KEY + ':' + C); } catch (e) {}

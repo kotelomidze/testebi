@@ -632,7 +632,7 @@
 <script src="config.js"></script>
 <script>window.POISK_NOBTN = true; window.POISK_TARGET = function(){ var r = document.getElementById("reader"); return r && !r.classList.contains("hidden") ? document.getElementById("r-body") : null; };</script>
 <script src="poisk.js?v=1"></script>
-<script src="watch.js?v=1"></script>
+<script src="watch.js?v=2"></script>
 <script>
 /* Apps Script-ის ბმული ცალკე ფაილშია: config.js (index.html-ის განახლებისას არ იკარგება) */
 const DEFAULT_URL = "https://script.google.com/macros/s/AKfycbycuDAMQrAPEoa3rjtgf69Z-1rqwVIbyNB6fGyWSfpj6JDtny4HGZAMS6dMd93Lt8FU2w/exec"; // სათადარიგო, თუ config.js არ აიტვირთა
@@ -654,6 +654,9 @@ const state = { name:"", work:null, chap:null, answers:[], i:0, sending:false };
 // ტესტის დაკვირვება (watch.js): დრო, კოპირება, სქრინშოტი, გვერდიდან გასვლა – მხოლოდ გააზრების ტესტის ეკრანზე ან ტექსტის კითხვისას
 const watchKey = c => "gaz:" + state.name + ":" + gazId(c);
 if(window.LIT_WATCH) LIT_WATCH.init(() => state.name && state.chap && !state.done && !$("s-test").classList.contains("hidden") ? watchKey(state.chap) : null);
+// კოპირება / სქრინშოტი ტესტის დროს: მასწავლებელს მაშინვე მიდის იმეილი
+if(window.LIT_WATCH) LIT_WATCH.onAlert((k, r) => { const c = state.chap; if(!c || !state.name) return;
+  api({ action:"integrity", live:true, name: state.name, test: (WORKS[c.work] ? WORKS[c.work].title + ", " : "") + c.title, kind:"გააზრება (თავი)", watch: r }).catch(() => {}); });
 
 function show(id){
   ["s-name","s-admin","s-mode","s-files","s-list","s-all","s-old","s-work","s-chap","s-test","s-done"].forEach(s => $(s).classList.toggle("hidden", s!==id));
@@ -909,7 +912,7 @@ const FILE_SETS = {
     const t = await (await fetch("redaqtireba.html", { cache:"no-store" })).text();
     const out = [], re = /"n":\s*(\d+),\s*"id":\s*"([^"]+)"/g; let m;
     while((m = re.exec(t))) if(!isHidden("red:" + m[1]) && (!FILES || !FILES.target || String(FILES.target) === m[1]))
-      out.push({ label:"დავალება " + m[1], alts: ["რედაქტირება " + m[2] + ".pdf", "რედაქტირება, " + m[2] + ".pdf", m[2] + ".pdf"]
+      out.push({ id:"red:" + m[1], label:"დავალება " + m[1], alts: ["რედაქტირება " + m[2] + ".pdf", "რედაქტირება, " + m[2] + ".pdf", m[2] + ".pdf"]
         .map(n => ({ name:n, url:"redaqtireba-pdf/" + encodeURIComponent(n) })) });
     return out;
   } },
@@ -932,7 +935,7 @@ async function themeCandidates(dir, pre){
               { name:j.sourceFile, url: dir + "/pdf/" + f }];
       const near = await nearPdf(dir, j.sourceFile);   // ზუსტად ასე თუ არ ჰქვია: იგივე ნომერი და ავტორი
       if(near) alts.push(near);
-      const out = [{ kind:"tema", label, alts }];
+      const out = [{ kind:"tema", id: pre + ":" + t.id, label, alts }];
       // „გააზრება და თემა“: თემის მითითებაც (საქაღალდე temis-mititebebi, იგივე სახელით), თუ მიცემულია
       if(pre === "tema" && !isHidden("tema:" + t.id + ":mit")){
         const full = testLabel(t);   // როგორც სიაში
@@ -983,6 +986,13 @@ function noFlag(pre, key){
 const noApp = key => noFlag(NOAPP, key);
 // „ფაილის გადმოწერა“ მოხსნილია: ტექსტის PDF არ ჩანს (თემაში მითითება და პარალელები რჩება)
 const noFile = key => !noApp(key) && noFlag(NOFILE, key);
+// კონკრეტული ტექსტის PDF დამალულია? – თუ ყველა დავალებაში, სადაც ეს ტექსტია, „ფაილის გადმოწერა“ მოხსნილია
+function noFileFor(key, id){
+  if(!id) return noFile(key);
+  const sc = SCOPE_ID && ASSIGNS.find(x => x.id === SCOPE_ID);
+  const list = (sc ? [sc] : ASSIGNS).filter(a => inSet(id, new Set(a.items || [])));
+  return list.length > 0 && list.every(a => (a.items || []).indexOf(NOFILE + key) > -1 && (a.items || []).indexOf(NOAPP + key) < 0);
+}
 function openFiles(key, target){   // target: კონკრეტული დავალება („ყველა დავალებიდან“)
   FILES = Object.assign({ key, target }, FILE_SETS[key]);
   $("files-title").textContent = FILES.title;
@@ -1018,8 +1028,9 @@ $("files-dl").onclick = async () => {
   box.innerHTML = "<p>ფაილები მოწმდება…</p>";
   $("files-box").scrollIntoView({ block:"start", behavior:"smooth" });
   try{
-    const nf = noFile(F.key);
-    const cands = (await F.candidates()).filter(c => !nf || (c.kind && c.kind !== "tema"));
+    const all = await F.candidates();
+    const cands = all.filter(c => (c.kind && c.kind !== "tema") || !noFileFor(F.key, c.id));
+    const nf = cands.length < all.length;
     const found = (await Promise.all(cands.map(async c => {
       for(const v of (c.alts || [{ name:c.name, url:c.url }])){      // რამდენიმე შესაძლო სახელი – პირველი ნაპოვნი
         try{
@@ -1032,9 +1043,10 @@ $("files-dl").onclick = async () => {
     }))).filter(Boolean);
     if(FILES !== F) return;
     box.innerHTML = "";
+    if(!found.length && nf){ box.innerHTML = "<p>ამ დავალებაში ტექსტი მხოლოდ „აპლიკაციიდან გაკეთებით“ კეთდება.</p>"; return; }
     if(!found.length){ box.innerHTML = noApp(F.key) ? "<p>ფაილები ჯერ არ არის.</p>" : "<p>ფაილები ჯერ არ არის. გამოიყენე „აპლიკაციიდან გაკეთება“.</p>"; return; }
     const hasMit = cands.some(c => c.kind === "mit");
-    const G = hasMit ? [["tema", "თემა (ტექსტი და დავალებები)"], ["mit", "თემის მითითება"]].filter(g => !nf || g[0] !== "tema") : [[null, ""]];
+    const G = hasMit ? [["tema", "თემა (ტექსტი და დავალებები)"], ["mit", "თემის მითითება"]].filter(g => g[0] !== "tema" || cands.some(c => c.kind === "tema")) : [[null, ""]];
     if(hasMit && found.some(f => f.kind === "par")) G.push(["par", "ლიტერატურული პარალელები"]);
     if(hasMit && found.some(f => f.kind === "par2")) G.push(["par2", "ისტორიული პარალელები"]);
     if(hasMit && found.some(f => f.kind === "par3")) G.push(["par3", "მაგალითი თანამედროვეობაზე"]);

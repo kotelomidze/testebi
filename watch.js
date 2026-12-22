@@ -8,6 +8,13 @@
   var IDLE = 3 * 60 * 1000, CAP = 20000, P = 'lit-watch:';
   var keyFn = function () { return null; };
   var last = Date.now(), lastAct = Date.now(), awayAt = null;
+  // კოპირებისას / სქრინშოტისას მასწავლებელს მაშინვე ეგზავნება შეტყობინება (რამდენიმე წამში, ერთად)
+  var alertFn = null, alertT = null;
+  function alarm() {
+    var k = key(); if (!alertFn || !k) return;
+    clearTimeout(alertT);
+    alertT = setTimeout(function () { try { alertFn(k, rec(k)); } catch (e) {} }, 4000);
+  }
 
   function load(k) { try { return JSON.parse(localStorage.getItem(P + k) || 'null'); } catch (e) { return null; } }
   function rec(k) {
@@ -58,6 +65,7 @@
       r.nCopy++;
       if (r.copies.length < 15) r.copies.push({ at: Date.now(), n: t.length, t: t.replace(/\s+/g, ' ').slice(0, 300) });
     });
+    alarm();
   }
   document.addEventListener('copy', copied, true);
   document.addEventListener('cut', copied, true);
@@ -65,7 +73,7 @@
 
   // სქრინშოტი (კომპიუტერზე: PrtSc, Win+Shift+S, Mac-ზე Cmd+Shift+3/4/5; ტელეფონზე ბრაუზერი ამას ვერ ხედავს)
   var lastShot = 0;
-  function shot() { var now = Date.now(); if (now - lastShot < 1500) return; lastShot = now; note(function (r) { r.shots++; }); }
+  function shot() { var now = Date.now(); if (now - lastShot < 1500) return; lastShot = now; note(function (r) { r.shots++; }); alarm(); }
   function keys(e) {
     var k = e.key || '', c = e.code || '';
     if (k === 'PrintScreen' || c === 'PrintScreen' || e.keyCode === 44) return shot();
@@ -84,6 +92,7 @@
 
   window.LIT_WATCH = {
     init: function (fn) { keyFn = fn || keyFn; last = Date.now(); },
+    onAlert: function (fn) { alertFn = fn; },
     tick: tick,
     ms: function (k) { tick(); var r = load(String(k)); return r ? r.ms : 0; },
     report: function (k) { tick(); return load(String(k)) || rec(String(k)); },
