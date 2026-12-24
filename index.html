@@ -1222,7 +1222,7 @@ async function actsFor(set, mats, full){
   const out = [];
   (function walk(nodes, block){ nodes.forEach(n => {
     const b = block || n.key;
-    if(!n.act && n.kids && /^(m:(tema|only|nf):|w:)/.test(n.key)){ walk(n.kids, b); return; }   // საპროგრამო/არასაპროგრამო და ნაწარმოების ჯგუფები
+    if(!n.act && n.kids && /^(m:(tema|only|nf|aph):|w:)/.test(n.key)){ walk(n.kids, b); return; }   // საპროგრამო/არასაპროგრამო და ნაწარმოების ჯგუფები
     if(!inSet(n.key, set)) return;
     if(n.act && n.act.t === "gaz" && allBank(CHAPTERS[n.act.idx])) return;
     if(n.act && !(n.act.t === "gram" && !(n.kids || []).some(k => inSet(k.key, set))))
@@ -1634,15 +1634,17 @@ async function visCatalog(mats){
   })) });
   // 1ბ. აფორიზმები („ვეფხისტყაოსანი“): თავები – მოსწავლე ყველა მონიშნულ თავს ერთ სავარჯიშოდ აკეთებს
   const aph = { key:"m:aph", label:"აფორიზმები („ვეფხისტყაოსანი“)", kids:[] };
+  // ა) სავარჯიშო: თავები – მოსწავლე ყველა მონიშნულ თავს ერთ სავარჯიშოდ აკეთებს
+  const aphEx = { key:"m:aph:ex", label:"სავარჯიშო (თავების მიხედვით)", kids:[] };
   try{
-    JSON.parse(await fetchText("aforizmebi/chapters.json")).forEach(c => aph.kids.push({ key:"aph:" + c.n, label: c.n + ". " + c.title, meta: c.count + " აფორიზმი",
+    JSON.parse(await fetchText("aforizmebi/chapters.json")).forEach(c => aphEx.kids.push({ key:"aph:" + c.n, label: c.n + ". " + c.title, meta: c.count + " აფორიზმი",
       act:{ t:"aph", n: c.n, text: c.n + ". " + c.title } }));
-  }catch(e){ aph.err = true; }
-  cat.push(aph);
-  // 1ბ'. აფორიზმები – სასწავლად: თავი → ცალკეული აფორიზმი (მონიშნულები მოსწავლეს ერთ სასწავლ გვერდზე უჩანს).
+  }catch(e){ aphEx.err = true; }
+  aph.kids.push(aphEx);
+  // ბ) სასწავლად: თავი → ცალკეული აფორიზმი (მონიშნულები მოსწავლეს ერთ სასწავლ გვერდზე უჩანს).
   // სია მხოლოდ მასწავლებელს სჭირდება (რედაქტორის ცვლილებებით, სკრიპტიდან); მოსწავლე „aphl:“ გასაღებებს პირდაპირ კითხულობს
   if(adminKey){
-    const aphl = { key:"m:aphl", label:"აფორიზმები – სასწავლად („ვეფხისტყაოსანი“)", kids:[] };
+    const aphl = { key:"m:aph:learn", label:"სასწავლად (ცალკეული აფორიზმები)", kids:[] };
     try{
       const r = await api({ action:"aphAdmin", key: adminKey }); if(!r.ok) throw new Error(r.error);
       const by = {};
@@ -1654,8 +1656,9 @@ async function visCatalog(mats){
             return { key:"aphl:" + it.id, label: "სტროფი " + it.st + " – " + first }; }) });
       });
     }catch(e){ aphl.err = true; }
-    cat.push(aphl);
+    aph.kids.push(aphl);
   }
+  cat.push(aph);
   // 1გ. იგავ-არაკები („სიბრძნე სიცრუისა“): იგავი → ორიგინალი / ახალი ქართული (რომელსაც მონიშნავ, ის მიეცემა)
   const igv = { key:"m:igv", label:"იგავ-არაკები („სიბრძნე სიცრუისა“)", kids:[] };
   try{
