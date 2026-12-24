@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>აფორიზმები – სასწავლად — კოტეს დავალება</title>
+<link rel="icon" type="image/png" href="../icons/favicon-48.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600&family=Noto+Serif+Georgian:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EDF0F3; --paper:#FFFFFF; --ink:#1B2433; --muted:#5D6878;
+    --lapis:#2B4C7E; --lapis-soft:#E3EAF4; --ochre:#B07D22; --ochre-soft:#FBF1DE; --line:#CBD3DD;
+    --red:#B3261E; --red-soft:#FCE8E6; --green:#1E7B34; --green-soft:#E6F4EA;
+    --serif:"Noto Serif Georgian", "Sylfaen", Georgia, serif;
+    --sans:"Noto Sans Georgian", "Sylfaen", system-ui, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.6;min-height:100vh}
+  button{font:inherit;cursor:pointer;touch-action:manipulation}
+  .wrap{max-width:760px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(40px + env(safe-area-inset-bottom,0px))}
+  .wrap.wide{max-width:1000px}
+  header.top{border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:22px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+  header.top h1{font-family:var(--serif);font-weight:700;font-size:1.45rem;margin:0;line-height:1.2}
+  header.top .who{color:var(--muted);font-size:.95rem}
+  h2{font-family:var(--serif);font-weight:700;font-size:1.5rem;line-height:1.25;margin:0 0 8px}
+  h3{font-family:var(--serif);margin:0 0 8px}
+  p.lead{color:var(--muted);margin:0 0 20px}
+  .hidden{display:none !important}
+  .btn{background:var(--lapis);color:#fff;border:0;border-radius:6px;padding:11px 22px;font-weight:600;min-height:46px;-webkit-appearance:none;appearance:none}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.ghost{background:transparent;color:var(--lapis);border:1.5px solid var(--lapis)}
+  .btn.ghost:hover{background:var(--lapis-soft)}
+  .btn.green{background:var(--green)}
+  .btn.small{padding:6px 12px;min-height:36px;font-size:.9rem}
+  .back{display:inline-block;margin:0 0 14px;padding:7px 14px;border:1.5px solid var(--line);border-radius:10px;color:var(--lapis);font-weight:600;font-size:.95rem;text-decoration:none;background:var(--paper)}
+  .card{background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:20px 18px;margin-bottom:16px}
+  .tag{display:inline-block;background:var(--lapis-soft);color:var(--lapis);border-radius:6px;padding:3px 10px;font-size:.88rem;font-weight:600;margin-bottom:14px}
+  .msg{padding:10px 14px;border-radius:8px;margin:12px 0;font-weight:600}
+  .msg.ok{background:var(--green-soft);color:var(--green)}
+  .msg.bad{background:var(--red-soft);color:var(--red)}
+  .msg.warn{background:var(--ochre-soft);color:#7a5410}
+
+  /* სასწავლი */
+  .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 18px}
+  .tools .note{color:var(--muted);font-size:.92rem}
+  .chap{font-family:var(--serif);font-weight:700;font-size:1.15rem;margin:26px 0 10px;color:var(--lapis)}
+  .chap:first-of-type{margin-top:6px}
+  .card .tag{margin-bottom:10px}
+  .verse{font-family:var(--serif);font-size:1.08rem;line-height:1.9;background:#F7F8FA;border-left:3px solid var(--ochre);padding:10px 14px;border-radius:6px;overflow-wrap:anywhere;margin:0 0 14px}
+  .verse div{color:var(--muted)}
+  .verse div.b{color:var(--ink);font-weight:700}
+  .row{margin:0 0 10px}
+  .row:last-child{margin-bottom:0}
+  .row .h{display:block;font-size:.85rem;font-weight:700;color:var(--ochre);text-transform:none;margin-bottom:2px}
+  .row .v{display:block}
+  .who2{font-weight:600}
+  .reveal{display:none}
+  body.self .row.q .v{display:none}
+  body.self .row.q .reveal{display:inline-block}
+  body.self .row.q.open .v{display:block}
+  body.self .row.q.open .reveal{display:none}
+  .reveal{background:transparent;color:var(--lapis);border:1.5px dashed var(--lapis);border-radius:6px;padding:4px 12px;font-size:.9rem;font-weight:600}
+  .btn.on{background:var(--ochre)}
+  @media print{ .back,.tools{display:none !important} body{background:#fff} .card{break-inside:avoid;border-color:#bbb} body.self .row.q .v{display:block !important} .reveal{display:none !important} }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <header class="top">
+    <h1>„ვეფხისტყაოსანი“ — აფორიზმები სასწავლად</h1>
+    <div class="who" id="who"></div>
+  </header>
+  <div id="app"><p class="lead">იტვირთება…</p></div>
+</div>
+<script src="../config.js"></script>
+<script>
+"use strict";
+const DEFAULT_URL = "https://script.google.com/macros/s/AKfycbycuDAMQrAPEoa3rjtgf69Z-1rqwVIbyNB6fGyWSfpj6JDtny4HGZAMS6dMd93Lt8FU2w/exec";
+const SEND_URL = ((typeof SCRIPT_URL !== "undefined" && /\/exec$/.test(String(SCRIPT_URL).trim())) ? String(SCRIPT_URL) : DEFAULT_URL).trim();
+const $ = id => document.getElementById(id);
+const APP = $("app");
+const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
+async function api(body){
+  const res = await fetch(SEND_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+  const text = await res.text();
+  try{ return JSON.parse(text); }catch(e){ throw new Error("სკრიპტმა მოულოდნელი პასუხი დააბრუნა."); }
+}
+const SELF_KEY = "aph-learn-self";
+function row(h, v, q){
+  const r = el("div", "row" + (q ? " q" : "")); r.appendChild(el("span", "h", h));
+  if(q){ const b = el("button", "reveal", "ნახვა"); b.type = "button"; b.onclick = () => r.classList.add("open"); r.appendChild(b); }
+  r.appendChild(typeof v === "string" ? el("span", "v", v) : v); return r;
+}
+async function start(){
+  let name = "";
+  try{ name = sessionStorage.getItem("lit-session-name") || localStorage.getItem("lit-user") || ""; }catch(e){}
+  // რომელი აფორიზმები: ბმულიდან (ამ დავალებისა); თუ არ არის – ყველა მიცემული
+  const ids = decodeURIComponent(location.hash.slice(1)).split(",").map(s => s.trim()).filter(s => /^\d+(-\d+)?$/.test(s));
+  APP.innerHTML = "";
+  const back = el("a", "back", "← დავალებაზე დაბრუნება"); back.href = "../";
+  back.onclick = () => { try{ sessionStorage.setItem("lit-return", "assign"); }catch(e){} };
+  APP.appendChild(back);
+  if(!name){ APP.appendChild(el("p", "lead", "ჯერ მთავარ გვერდზე შედი შენი სახელით და გვარით.")); return; }
+  $("who").textContent = name;
+  const wait = el("p", "lead", "აფორიზმები იტვირთება…"); APP.appendChild(wait);
+  let r;
+  try{ r = await api({ action:"aphLearn", name, ids }); }
+  catch(e){ wait.textContent = "სკრიპტთან დაკავშირება ვერ მოხერხდა. სცადე ცოტა ხანში."; return; }
+  if(!r || !r.ok){ wait.textContent = (r && r.error && !/უცნობი|წვდომა/.test(r.error)) ? r.error : "სასწავლი აფორიზმები ჯერ ვერ ჩაიტვირთა (მასწავლებელმა სკრიპტი უნდა განაახლოს)."; return; }
+  wait.remove();
+  const items = (r.items || []).slice().sort((a, b) => a.ch - b.ch || a.st - b.st || String(a.id).localeCompare(String(b.id), "en", { numeric:true }));
+  if(!items.length){ APP.appendChild(el("p", "lead", "ამ დავალებაში სასწავლი აფორიზმები არ არის.")); return; }
+  const tools = el("div", "tools");
+  const sb = el("button", "btn small ghost", ""); sb.type = "button";
+  let self = false; try{ self = localStorage.getItem(SELF_KEY) === "1"; }catch(e){}
+  const setSelf = on => { self = on; document.body.classList.toggle("self", on); sb.textContent = on ? "✓ თავის შემოწმება (ჩართულია)" : "თავის შემოწმება";
+    sb.classList.toggle("on", on); sb.classList.toggle("ghost", !on); APP.querySelectorAll(".row.q.open").forEach(x => x.classList.remove("open"));
+    try{ localStorage.setItem(SELF_KEY, on ? "1" : "0"); }catch(e){} };
+  sb.onclick = () => setSelf(!self);
+  tools.append(sb, el("span", "note", items.length + " აფორიზმი · „თავის შემოწმებისას“ იმალება, ვინ ვის ეუბნება, კონტექსტი და მნიშვნელობა – ჯერ თავად გაიხსენე, მერე „ნახვა“."));
+  APP.appendChild(tools);
+  let ch = null;
+  items.forEach(it => {
+    if(it.ch !== ch){ ch = it.ch; APP.appendChild(el("div", "chap", ch + ". " + ((r.chapters || [])[ch - 1] || ""))); }
+    const c = el("div", "card");
+    c.appendChild(el("span", "tag", "სტროფი " + it.st));
+    const v = el("div", "verse"), bold = new Set(it.bold || []);
+    const lines = (it.lines && it.lines.length) ? it.lines : String(it.aph || "").split("\n");
+    lines.forEach((ln, i) => v.appendChild(el("div", (!it.lines || !it.lines.length || bold.has(i)) ? "b" : "", ln)));
+    c.appendChild(v);
+    if(it.sd || it.ld){ const w = el("span", "v who2", (it.sd || "") + (it.ld ? " → " + it.ld : "")); c.appendChild(row("ვინ ვის ეუბნება", w, true)); }
+    if(it.cc) c.appendChild(row("კონტექსტი", it.cc, true));
+    if(it.mc) c.appendChild(row("მნიშვნელობა", it.mc, true));
+    APP.appendChild(c);
+  });
+  setSelf(self);
+}
+start();
+</script>
+</body>
+</html>

@@ -732,7 +732,7 @@ function inSet(k, set){
   const any = f => { for(const x of set) if(f(x)) return true; return false; };
   if(k.indexOf("m:") === 0){
     const c = k.slice(2);
-    if(c === "gaz" || c === "red" || c === "gram" || c === "only" || c === "nf" || c === "aph" || c === "igv" || c === "vj" || c === "stl" || c === "idi") return any(x => x.indexOf(c + ":") === 0);
+    if(c === "gaz" || c === "red" || c === "gram" || c === "only" || c === "nf" || c === "aph" || c === "aphl" || c === "igv" || c === "vj" || c === "stl" || c === "idi") return any(x => x.indexOf(c + ":") === 0);
     if(c === "tema") return any(x => /^tema:[^:]+$/.test(x));
     if(c === "mit") return any(x => /^tema:.+:mit$/.test(x));
     if(MAT_DIR[c]) return MATERIALS.some(m => m.cat === c && set.has("mat:" + m.id));
@@ -1234,6 +1234,8 @@ async function actsFor(set, mats, full){
   const stls = Array.from(set).filter(k => k.indexOf("stl:") === 0);
   if(stls.length){ await stlMeta(); stls.forEach(k => out.push({ key:k, block:"m:stl", t:"stl", cfg:k.slice(4), text: stlLabel(k.slice(4), full) })); }
   Array.from(set).filter(k => k.indexOf("idi:") === 0).forEach(k => out.push({ key:k, block:"m:idi", t:"idi", cfg:k.slice(4), text: idiLabel(k.slice(4)) }));
+  // სასწავლი აფორიზმები: „aphl:12“, „aphl:95-1“ (თავის ჯგუფი „aphl:ch3“ – არა)
+  Array.from(set).filter(k => /^aphl:\d+(-\d+)?$/.test(k)).forEach(k => out.push({ key:k, block:"m:aphl", t:"aphl", id:k.slice(5) }));
   return out;
   } finally { MATERIALS = keepM; }
 }
@@ -1291,6 +1293,9 @@ async function showAssign(a, isOld){
     blk("aph", "aph:" + ns.join(","), [btn("aph:" + ns.join(","), "აფორიზმები", "„ვეფხისტყაოსანი“ – " + (ns.length === 1 ? "თავი " + ns[0] : "თავები: " + ns.join(", ")), () => goSection("aforizmebi/"))]);
   }
   acts.filter(x => x.t === "igv").forEach(x => blk("igv", x.key, [btn(x.key, "იგავ-არაკი", x.text, () => goSection("igavebi/#" + x.n + ":" + x.v))]));
+  const aphl = acts.filter(x => x.t === "aphl").map(x => x.id);
+  if(aphl.length) sections[1].items.push(btn("aphl:" + aphl.join(","), "აფორიზმები – სასწავლად", "„ვეფხისტყაოსანი“ – " + aphl.length + " აფორიზმი",
+    () => goSection("aforizmebi/learn.html#" + aphl.join(","))));
   acts.filter(x => x.t === "vj").forEach(x => blk("vj", x.key, [btn(x.key, "წინადადებების რედაქტირება", x.text,
     () => goSection("varjishi/#" + encodeURIComponent(x.cfg)))]));
   acts.filter(x => x.t === "stl").forEach(x => blk("stl", x.key, [btn(x.key, "სტილისტიკა", x.text,
@@ -1535,6 +1540,8 @@ async function renderAssignView(pane, a){
     const secs = [["წასაკითხი", []], ["თხრობით სასწავლი", []], ["წერითი დავალებები", []]];
     const NOTES = splitItems(a.items).notes, NOAPPS = splitItems(a.items).noapp;
     acts.filter(x => x.t === "file").forEach(x => secs[x.m.cat === "mat" ? 1 : 0][1].push([MAT_CAT[x.m.cat], x.m.title + (NOTES[x.key] ? " – 📌 " + NOTES[x.key] : "")]));
+    const aphlN = acts.filter(x => x.t === "aphl").length;
+    if(aphlN) secs[1][1].push(["აფორიზმები – სასწავლად", "„ვეფხისტყაოსანი“ – " + aphlN + " აფორიზმი"]);
     const temaKeys = new Set(acts.filter(x => x.t === "tema").map(x => x.key));
     const G = { tema:[], mit:[], gaz:[], only:[], nf:[], red:[], vj:[], stl:[], idi:[], aph:[], igv:[], gram:[] };   // იგივე რიგი, რაც მოსწავლესთან
     const aphN = acts.filter(x => x.t === "aph").map(x => x.n).sort((p, q) => p - q);
@@ -1632,6 +1639,23 @@ async function visCatalog(mats){
       act:{ t:"aph", n: c.n, text: c.n + ". " + c.title } }));
   }catch(e){ aph.err = true; }
   cat.push(aph);
+  // 1ბ'. აფორიზმები – სასწავლად: თავი → ცალკეული აფორიზმი (მონიშნულები მოსწავლეს ერთ სასწავლ გვერდზე უჩანს).
+  // სია მხოლოდ მასწავლებელს სჭირდება (რედაქტორის ცვლილებებით, სკრიპტიდან); მოსწავლე „aphl:“ გასაღებებს პირდაპირ კითხულობს
+  if(adminKey){
+    const aphl = { key:"m:aphl", label:"აფორიზმები – სასწავლად („ვეფხისტყაოსანი“)", kids:[] };
+    try{
+      const r = await api({ action:"aphAdmin", key: adminKey }); if(!r.ok) throw new Error(r.error);
+      const by = {};
+      (r.items || []).filter(it => !it.hidden && !it.removed && !it.todo && !(it.split && it.split.length)).forEach(it => (by[it.ch] = by[it.ch] || []).push(it));
+      Object.keys(by).map(Number).sort((a, b) => a - b).forEach(n => {
+        const list = by[n].sort((a, b) => a.st - b.st || String(a.id).localeCompare(String(b.id), "en", { numeric:true }));
+        aphl.kids.push({ key:"aphl:ch" + n, label: n + ". " + ((r.chapters || [])[n - 1] || ""), meta: list.length + " აფორიზმი",
+          kids: list.map(it => { const first = String((it.lines || [])[(it.bold || [])[0]] || it.aph || "").split("\n")[0];
+            return { key:"aphl:" + it.id, label: "სტროფი " + it.st + " – " + first }; }) });
+      });
+    }catch(e){ aphl.err = true; }
+    cat.push(aphl);
+  }
   // 1გ. იგავ-არაკები („სიბრძნე სიცრუისა“): იგავი → ორიგინალი / ახალი ქართული (რომელსაც მონიშნავ, ის მიეცემა)
   const igv = { key:"m:igv", label:"იგავ-არაკები („სიბრძნე სიცრუისა“)", kids:[] };
   try{
